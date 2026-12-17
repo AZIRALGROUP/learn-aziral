@@ -1,0 +1,51 @@
+.crypto-lab {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin-block: 24px;
+  font-size: 14px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  color: #34373e;
+  accent-color: #0047ff;
+}
+.crypto-lab h3 { margin: 0; font-size: 19px; color: #111; }
+.crypto-lab label { display: grid; gap: 5px; font-size: 14px; }
+.crypto-lab input { min-width: 0; width: 100%; min-height: 44px; font-size: 16px; }
+.crypto-lab input:not([type=range]), .crypto-lab .cl-actions button {
+  border: 1px solid #bbc2d3;
+  border-radius: 9px;
+  padding: 8px 12px;
+  background: white;
+}
+.crypto-lab button { cursor: pointer; min-height: 44px; font-size: 14px; }
+.crypto-lab :is(button,input):focus-visible { outline: 3px solid #0047ff; outline-offset: 3px; }
+.crypto-lab .cl-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.crypto-lab .cl-bits { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+.crypto-lab .cl-bits button { display: grid; gap: 4px; font-size: 13px; }
+.crypto-lab .cl-bits strong { background: #eceff5; border-radius: 8px; font-size: 18px; line-height: 44px; }
+.crypto-lab .cl-actions button:hover, .crypto-lab .cl-bits button:hover strong { background: #dfe7ff; }
+.crypto-lab .cl-actions button[aria-pressed=true],
+.crypto-lab .cl-bits button[aria-pressed=true] strong {
+  background: #0047ff;
+  border-color: #0047ff;
+  color: white;
+}
+.crypto-lab output {
+  display: grid;
+  gap: 4px;
+  background: #f1f5ff;
+  border-radius: 12px;
+  padding: 14px;
+  overflow-wrap: anywhere;
+}
+.crypto-lab output b { color: #003ccf; font-weight: 600; font-size: 16px; }
+.crypto-lab .cl-binary { font: 15px/1.8 ui-monospace, monospace; }
+.crypto-lab .cl-binary b { font-size: inherit; }
+.crypto-lab .cl-wheel { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: 6px; }
+.crypto-lab .cl-wheel span { display: grid; text-align: center; padding: 4px; border-radius: 8px; font-size: 17px; }
+.crypto-lab .cl-wheel [data-current=true] { color: white; background: #0047ff; font-weight: 700; }
+@container (max-width: 400px) {
+  .crypto-lab .cl-bits { grid-template-columns: repeat(4, 1fr); }
+}

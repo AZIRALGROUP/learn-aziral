@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
   GraduationCap, User, LogOut, ChevronDown, BookOpen,
-  Menu, X, ClipboardList, ExternalLink,
+  Menu, X, ClipboardList, ExternalLink, KeyRound,
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { LanguageSwitcher } from "./LanguageSwitcher";
@@ -55,6 +55,7 @@ export function Navbar() {
 
   const navLinks = [
     { label: "Каталог",         href: "/",          icon: BookOpen,       desc: "Курсы и обучение" },
+    { label: "Криптография", href: "/cryptography", icon: KeyRound, desc: "Уроки, практика и тесты" },
     { label: "Создание тестов", href: "/study",     icon: ClipboardList,  desc: "Все доступные тесты" },
     { label: "Инструкторам",    href: "/instructor", icon: GraduationCap,  desc: "Создавайте курсы и тесты" },
   ];
@@ -86,7 +87,7 @@ export function Navbar() {
         </Link>
 
         {/* Nav links (desktop) */}
-        <nav className="hidden md:flex items-center gap-1">
+        <nav className="hidden lg:flex items-center gap-1">
           {navLinks.map(link => (
             <Link
               key={link.href}
@@ -104,7 +105,7 @@ export function Navbar() {
             href={MAIN_SITE}
             target="_blank"
             rel="noopener noreferrer"
-            className="px-3.5 py-2 rounded-xl text-sm text-[#6B6B6B] hover:text-[#0A0A0A] hover:bg-[#EDEAE4] transition-colors inline-flex items-center gap-1"
+            className="px-3.5 py-2 rounded-xl text-sm text-[#6B6B6B] hover:text-[#0A0A0A] hover:bg-[#EDEAE4] transition-colors hidden xl:inline-flex items-center gap-1"
           >
             aziral.com <ExternalLink className="w-3 h-3" />
           </a>
@@ -113,7 +114,7 @@ export function Navbar() {
         {/* Right: language + auth + mobile menu button */}
         <div className="flex items-center gap-1 sm:gap-2">
           {/* Language switcher (desktop only — на mobile вынесен в sheet) */}
-          <div className="hidden md:block">
+          <div className="hidden lg:block">
             <LanguageSwitcher variant="icon" />
           </div>
 
@@ -131,7 +132,7 @@ export function Navbar() {
                     : <div className="w-full h-full bg-[#0047FF] flex items-center justify-center text-white text-xs font-bold">{user.name?.[0]?.toUpperCase()}</div>
                   }
                 </div>
-                <span className="hidden md:block text-[#0A0A0A] text-sm max-w-[120px] truncate">{user.name}</span>
+                <span className="hidden lg:block text-[#0A0A0A] text-sm max-w-[120px] truncate">{user.name}</span>
                 <ChevronDown className={`hidden sm:block w-3.5 h-3.5 text-[#6B6B6B] transition-transform ${dropdownOpen ? "rotate-180" : ""}`} />
               </button>
 
@@ -186,7 +187,7 @@ export function Navbar() {
           {/* Mobile menu toggle */}
           <button
             onClick={() => setMobileOpen(v => !v)}
-            className="md:hidden p-2 rounded-xl hover:bg-[#EDEAE4] transition-colors text-[#3A3A3A]"
+            className="lg:hidden p-2 rounded-xl hover:bg-[#EDEAE4] transition-colors text-[#3A3A3A]"
             aria-label="Меню"
           >
             {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -199,13 +200,13 @@ export function Navbar() {
         <>
           {/* Backdrop */}
           <div
-            className="md:hidden fixed inset-0 top-[64px] bg-black/30 backdrop-blur-sm z-40 animate-in fade-in"
+            className="lg:hidden fixed inset-0 top-[64px] sm:top-[72px] bg-black/30 backdrop-blur-sm z-40 animate-in fade-in"
             onClick={() => setMobileOpen(false)}
           />
           {/* Sheet */}
           <div
             ref={mobileMenuRef}
-            className="md:hidden absolute top-[64px] left-0 right-0 bg-white border-b border-[#E8E5DF] shadow-xl shadow-black/10 z-40 animate-in slide-in-from-top-2"
+            className="lg:hidden absolute top-[64px] sm:top-[72px] left-0 right-0 bg-white border-b border-[#E8E5DF] shadow-xl shadow-black/10 z-40 animate-in slide-in-from-top-2"
           >
             <nav className="p-3 space-y-1 max-h-[calc(100vh-64px)] overflow-y-auto">
               {navLinks.map(link => {

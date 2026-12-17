@@ -1,0 +1,56 @@
+import { start } from './start'
+import { crypto } from './crypto'
+import { oss } from './oss'
+import type { Lesson } from './model'
+
+function block(id: string, title: string, period: string, lessons: Lesson[]) {
+  const questions = lessons.flatMap(lesson => lesson.questions.map((item, i) => ({
+    ...item, key: lesson.id + '-' + i, lesson,
+  })))
+  return { id, title, period, lessons, questions }
+}
+
+export const blocks = [
+  block('test-basics', 'Защита информации и ключи', 'Неделя 1', start.slice(0, 3)),
+  block('test-math', 'Биты, XOR и арифметика', 'Неделя 1', start.slice(3, 6)),
+  block('test-ciphers', 'Классические шифры', 'Неделя 2', start.slice(6)),
+  block('test-keys', 'От AES до RSA', 'Недели 3-6', crypto.slice(0, 4)),
+  block('test-trust', 'Хеши, подписи и TLS', 'Недели 7-10', crypto.slice(4)),
+  block('test-threats', 'Угрозы и защита', 'OSS · Часть 1', oss.slice(0, 3)),
+  block('test-network', 'Безопасность сетей', 'OSS · Часть 2', oss.slice(3)),
+]
+export type Block = typeof blocks[number]
+export const lessons = blocks.flatMap(b => b.lessons)
+export const questions = blocks.flatMap(b => b.questions)
+export const base = '/cryptography'
+export const path = (id: string) => base + '/' + id
+export type Progress = {
+  done: string[]
+  answers: Record<string, number>
+}
+export type Save = (state: Progress) => void
+
+export function readProgress(key: string): Progress {
+  const result: Progress = { done: [], answers: {} }
+  try {
+    const data = JSON.parse(localStorage.getItem(key) || '{}')
+    if (Array.isArray(data?.done)) result.done = lessons.filter(l => data.done.includes(l.id)).map(l => l.id)
+    for (const q of questions) {
+      const n = data?.answers?.[q.key]
+      if (Number.isInteger(n) && q.options[n] !== undefined) result.answers[q.key] = n
+    }
+  } catch { /* A new session can still run in memory. */ }
+  return result
+}
+
+export const missed = (p: Progress) => questions.filter(q =>
+  q.key in p.answers && p.answers[q.key] !== q.correct)
+
+export function nextUnit(p: Progress) {
+  for (const b of blocks) {
+    const next = b.lessons.find(l => !p.done.includes(l.id))
+    if (next) return next.id
+    if (b.questions.some(q => !(q.key in p.answers))) return b.id
+  }
+  return missed(p).length ? 'review' : null
+}

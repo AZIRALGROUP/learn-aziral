@@ -476,6 +476,9 @@ export function CoursesPage() {
               {t("courses.hero_subtitle")}
             </p>
 
+            <Link to="/cryptography" className="inline-flex min-h-11 items-center gap-2 text-[#0047FF] font-medium hover:underline mb-4">
+              Криптография с нуля <ArrowRight size={17} aria-hidden="true" />
+            </Link>
             {/* Search */}
             <div className="relative max-w-2xl mx-auto group">
               <div className="absolute -inset-px bg-[#0047FF]/10 rounded-2xl opacity-0 group-focus-within:opacity-100 transition-opacity duration-300 pointer-events-none" />

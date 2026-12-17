@@ -1,0 +1,70 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { ArrowRight, Check, RotateCcw, X } from 'lucide-react'
+import { base, blocks, missed, path, type Block, type Progress, type Save } from './course'
+
+export function Quiz({ block, progress, save }: { block?: Block; progress: Progress; save: Save }) {
+  const { answers } = progress
+  const [queue, setQueue] = useState(() => block?.questions ?? missed(progress))
+  const [index, setIndex] = useState(() =>
+    block ? queue.filter(q => q.key in answers).length : 0)
+  const [choice, setChoice] = useState<number | null>(null)
+  const q = queue[index]
+  const title = block?.title ?? 'Повторение ошибок'
+  const incorrect = queue.filter(item => item.correct !== answers[item.key])
+  const next = block && blocks[blocks.indexOf(block) + 1]
+  function answer(n: number) {
+    if (choice !== null) return
+    setChoice(n)
+    save({ ...progress, answers: { ...answers, [q.key]: n } })
+  }
+  function reset(errorsOnly: boolean) {
+    const round = errorsOnly ? incorrect : (block?.questions ?? queue)
+    if (!errorsOnly && block) {
+      const rest = { ...answers }
+      for (const item of round) delete rest[item.key]
+      save({ ...progress, answers: rest })
+    }
+    setQueue(round)
+    setIndex(0)
+    setChoice(null)
+  }
+  if (!q) return <article className="cr-paper">
+    <p className="cr-label">{title}</p>
+    <h1>{queue.length ? 'Верно ' + (queue.length - incorrect.length) + ' из ' + queue.length : 'Ошибок пока нет'}</h1>
+    <div className="cr-actions">
+      {!!incorrect.length && <button className="cr-btn" onClick={() => reset(true)}>Повторить ошибки <RotateCcw size={16}/></button>}
+      {block && <button className="cr-btn cr-light" onClick={() => reset(false)}>Пройти заново</button>}
+      <Link className="cr-btn" to={next ? path(next.lessons[0].id) : base}>{next ? 'Следующая тема' : 'К программе'} <ArrowRight size={17}/></Link>
+    </div>
+    {queue.map(item => <details className="cr-review" key={item.key}>
+      <summary>{answers[item.key] === item.correct ? '✓ ' : '✗ '}{item.ask}</summary>
+      <p>Твой ответ - {item.options[answers[item.key]]}</p>
+      <p>Верный ответ - {item.options[item.correct]}. {item.why}</p>
+      <Link to={path(item.lesson.id)}>{item.lesson.title}</Link>
+    </details>)}
+  </article>
+
+  return <article className="cr-paper" aria-live="polite">
+    <div className="cr-between"><span className="cr-label">{title}</span><span>{index + 1} / {queue.length}</span></div>
+    <progress aria-label="Вопросы" value={index + Number(choice !== null)} max={queue.length}/>
+    <h1 className="cr-question">{q.ask}</h1>
+    <div className="cr-choices">
+      {q.options.map((text,n) => {
+        const right = choice !== null && n === q.correct
+        const wrong = choice === n && !right
+        return <button key={q.key + n} disabled={choice !== null}
+          className={right ? 'right' : wrong ? 'wrong' : ''} onClick={() => answer(n)}>
+          <span>{String.fromCharCode(65 + n)}</span>{text}
+          {right && <Check aria-label="Верный ответ"/>}{wrong && <X aria-label="Ошибка"/>}
+        </button>
+      })}
+    </div>
+    {choice !== null && <div role="status">
+      <p><strong>{choice === q.correct ? 'Верно. ' : 'Правильный ответ - ' + q.options[q.correct] + '. '}</strong>{q.why}</p>
+      <button className="cr-btn" onClick={() => {setIndex(index + 1); setChoice(null); window.scrollTo(0,0)}}>
+        {index + 1 === queue.length ? 'Результаты' : 'Следующий вопрос'} <ArrowRight size={17}/>
+      </button>
+    </div>}
+  </article>
+}
