@@ -325,7 +325,12 @@ export function ProfilePage() {
           </button>
         </div>
 
-        {tab === "progress" && <SharedLearningPanel onXp={setUserXp} />}
+        {tab === "progress" && <>
+          <Link to="/cryptography" className="mb-4 inline-flex min-h-11 items-center gap-2 text-[#0047FF] hover:underline">
+            <BookOpen size={18}/> Криптография · Мой прогресс <ArrowRight size={16}/>
+          </Link>
+          <SharedLearningPanel onXp={setUserXp} />
+        </>}
         {/* Tests tab */}
         {tab === "tests" && (
           <div className="space-y-3">

@@ -2,6 +2,42 @@ const { randomUUID, randomInt, createHash } = require('node:crypto');
 const parse = value => typeof value === 'string' ? JSON.parse(value) : value;
 const fail = (status,message) => { const e=new Error(message);e.status=status;throw e; };
 const publicQuestions = rows => rows.map(({question,options,type})=>({question,options,type:type||'single'}));
+
+// The API deploys independently of Vite. Keep the accepted keys in sync with
+// src/learning/cryptography/course.ts via test/cryptography.test.mjs.
+const cryptoLessons = new Map([
+  ['cia',3], ['keys',2], ['auth',2], ['ascii',2], ['xor',2], ['mod',2],
+  ['caesar',2], ['affine',2], ['substitution',2], ['vigenere',2],
+  ['aes',3], ['aes-gcm',3], ['key-exchange',3], ['rsa',3],
+  ['hashing',3], ['signatures',3], ['tls',3], ['replay',3],
+  ['oss-risk',2], ['oss-malware',2], ['oss-trust',2],
+  ['oss-availability',2], ['oss-ip',2], ['oss-transport',2],
+]);
+const cryptoQuestions = new Set([...cryptoLessons].flatMap(([id,count]) =>
+  Array.from({length:count}, (_,i) => id + '-' + i)));
+const cryptoUnits = new Set([...cryptoLessons.keys(), 'review', 'test-basics',
+  'test-math', 'test-ciphers', 'test-keys', 'test-trust', 'test-threats', 'test-network']);
+
+function validateCryptoProgress(input,userId) {
+  const record = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+  if (!record(input) || Object.keys(input).some(k => !['userId','revision','progress'].includes(k)) ||
+      !Number.isSafeInteger(input.userId) || !Number.isSafeInteger(input.revision) ||
+      input.revision < 0 || input.revision >= Number.MAX_SAFE_INTEGER) {
+    fail(400,'Некорректные параметры сохранения');
+  }
+  // Reject a tab still sending the previous account's local data after login changed.
+  if (input.userId !== userId) fail(403,'Аккаунт изменился. Обновите страницу');
+  const p = input.progress;
+  if (!record(p) || Object.keys(p).some(k => !['done','answers','unit'].includes(k)) ||
+      !Array.isArray(p.done) || p.done.length > cryptoLessons.size ||
+      new Set(p.done).size !== p.done.length || p.done.some(id => !cryptoLessons.has(id)) ||
+      ('unit' in p && !cryptoUnits.has(p.unit)) || !record(p.answers) ||
+      Object.keys(p.answers).length > cryptoQuestions.size ||
+      Object.entries(p.answers).some(([key,n]) =>
+        !cryptoQuestions.has(key) || !Number.isInteger(n) || n < 0 || n > 2)) {
+    fail(400,'Некорректный прогресс курса');
+  }
+}
 function normalize(q) {
   if (q.correct_index !== undefined) return {question:q.question,options:parse(q.options),correct:Number(q.correct_index),explanation:'',type:'single',quizId:q.id};
   if (q.type==='order') {
@@ -50,6 +86,9 @@ module.exports=function createLearningStore({db,clock=Date.now}) {
     CREATE TABLE IF NOT EXISTS learn_legacy_quiz_links(legacy_id INTEGER PRIMARY KEY,attempt_id TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS learn_personal_courses(user_id INTEGER NOT NULL,course_key TEXT NOT NULL,title TEXT NOT NULL,description TEXT NOT NULL,lessons TEXT NOT NULL,PRIMARY KEY(user_id,course_key));
     CREATE TABLE IF NOT EXISTS learn_personal_progress(user_id INTEGER NOT NULL,course_key TEXT NOT NULL,lesson INTEGER NOT NULL,PRIMARY KEY(user_id,course_key,lesson));
+    CREATE TABLE IF NOT EXISTS learn_crypto_progress(
+      user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      revision INTEGER NOT NULL, progress TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS learn_duel_history(user_id INTEGER NOT NULL,duel_id TEXT NOT NULL,title TEXT NOT NULL,opponent TEXT NOT NULL,score INTEGER NOT NULL,correct INTEGER NOT NULL,total INTEGER NOT NULL,finished INTEGER NOT NULL,PRIMARY KEY(user_id,duel_id));
     INSERT OR IGNORE INTO learn_quiz_rewards(user_id,quiz_id,xp) SELECT user_id,quiz_id,MAX(xp_earned) FROM quiz_attempts WHERE xp_earned>0 GROUP BY user_id,quiz_id;`);
   function user(id) {
@@ -228,8 +267,30 @@ module.exports=function createLearningStore({db,clock=Date.now}) {
     const duels=db.prepare('SELECT duel_id AS id,title,opponent,score,correct,total,finished AS updated FROM learn_duel_history WHERE user_id=? ORDER BY finished DESC LIMIT 20').all(u.id);
     return {stats,active,recent,courses,duels,shared:true,migrationPending};
   }
+  function cryptoProgress(userId,method,input) {
+    if (method === 'GET') {
+      const row = db.prepare('SELECT revision,progress FROM learn_crypto_progress WHERE user_id=?').get(userId);
+      return row
+        ? {userId,revision:row.revision,progress:parse(row.progress)}
+        : {userId,revision:0,progress:{done:[],answers:{}}};
+    }
+    validateCryptoProgress(input,userId);
+    const {revision,progress} = input;
+    const json = JSON.stringify(progress);
+    // Both first-save races and later edits use a single conditional statement.
+    const result = revision === 0
+      ? db.prepare('INSERT INTO learn_crypto_progress(user_id,revision,progress) VALUES (?,1,?) ON CONFLICT(user_id) DO NOTHING')
+          .run(userId,json)
+      : db.prepare('UPDATE learn_crypto_progress SET revision=revision+1,progress=? WHERE user_id=? AND revision=?')
+          .run(json,userId,revision);
+    if (!result.changes) fail(409,'На другом устройстве уже есть изменения');
+    return {userId,revision:revision+1,progress};
+  }
   function handle(userId,method,path,input={},trusted=false) {
     const u=user(userId);
+    if (!trusted && path==='/cryptography' && (method==='GET' || method==='PUT')) {
+      return cryptoProgress(u.id,method,input);
+    }
     if(method==='GET'&&path==='/summary')return summary(u);
     const preview=path.match(/^\/tests\/((?:site|lesson)-[1-9]\d{0,9})$/);
     if(preview&&method==='GET') {const s=source(preview[1],u);return {title:s.title,count:s.questions.length};}

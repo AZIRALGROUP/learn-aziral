@@ -25,6 +25,20 @@ are separate; this workflow publishes the Learn frontend and Pages Functions.
 Local release checks: `node --test scripts/*.test.mjs`, `npm test`,
 `npm run telegram:test`, `npm run build`.
 
+## Cryptography progress
+
+The public course at `/cryptography` keeps guests' progress in the browser.
+Signed-in learners sync completed lessons, answer choices and the current unit
+through GET and PUT at `/api/learning/cryptography`. The first load merges legacy
+account data. Guest imports require an explicit click. The authenticated user
+owns the row in `learn_crypto_progress`. A stale revision returns 409 and the
+client reconciles its pending edits against a fresh snapshot.
+
+Deploy `telegram/learnLearningStore.cjs` to the API as
+`server/routes/learnLearningStore.cjs` before changes to the accepted IDs or
+payload. Keep this file in sync on subsequent API rebuilds. The contract test
+in `telegram/test/cryptography.test.mjs` checks all current course IDs.
+
 ## Frontend development
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.

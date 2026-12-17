@@ -5,6 +5,7 @@ import { base, blocks, missed, path, type Block, type Progress, type Save } from
 
 export function Quiz({ block, progress, save }: { block?: Block; progress: Progress; save: Save }) {
   const { answers } = progress
+  const unit = block?.id ?? 'review'
   const [queue, setQueue] = useState(() => block?.questions ?? missed(progress))
   const [index, setIndex] = useState(() =>
     block ? queue.filter(q => q.key in answers).length : 0)
@@ -16,14 +17,14 @@ export function Quiz({ block, progress, save }: { block?: Block; progress: Progr
   function answer(n: number) {
     if (choice !== null) return
     setChoice(n)
-    save({ ...progress, answers: { ...answers, [q.key]: n } })
+    save({ ...progress, unit, answers: { ...answers, [q.key]: n } })
   }
   function reset(errorsOnly: boolean) {
     const round = errorsOnly ? incorrect : (block?.questions ?? queue)
     if (!errorsOnly && block) {
       const rest = { ...answers }
       for (const item of round) delete rest[item.key]
-      save({ ...progress, answers: rest })
+      save({ ...progress, unit, answers: rest })
     }
     setQueue(round)
     setIndex(0)

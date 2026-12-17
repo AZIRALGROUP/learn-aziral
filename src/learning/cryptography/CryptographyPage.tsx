@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Check, ChevronDown, ChevronRight, CircleCheck, ListChecks, Minus, Plus } from 'lucide-react'
 import { usePageTitle } from '../../app/hooks/usePageTitle'
 import { useAuth } from '../../app/contexts/AuthContext'
-import { base, blocks, lessons, missed, nextUnit, path, questions, readProgress, type Progress, type Save } from './course'
+import { base, blocks, guestKey, isUnit, lessons, missed, nextUnit, path, questions, readProgress, type Progress, type Save } from './course'
 import type { Lesson } from './model'
+import { CourseProgress, mergeProgress } from './progress'
 import { Lab } from './Lab'
 import { Quiz } from './Quiz'
 import './course.css'
@@ -28,7 +29,11 @@ function Cipher() {
 
 function Contents({p}: {p: Progress}) {
   const [tests, setTests] = useState(false)
-  const target = nextUnit(p)
+  const currentQuiz = blocks.find(b => b.id === p.unit)
+  const resume = p.unit === 'review' ? missed(p).length > 0 :
+    currentQuiz ? currentQuiz.questions.some(q => !(q.key in p.answers)) :
+    p.unit && !p.done.includes(p.unit)
+  const target = resume ? p.unit : nextUnit(p)
   const mistakes = missed(p).length
   const answered = Object.keys(p.answers).length
   return <div className="cr-overview">
@@ -37,7 +42,7 @@ function Contents({p}: {p: Progress}) {
         <p className="cr-label">Открытый курс · 10 недель</p>
         <h1>Криптография</h1>
         <p>От первых битов до защищённой связи. Разбирай примеры, меняй параметры и проверяй себя после каждой темы.</p>
-        <Link className="cr-btn" to={path(target || lessons[0].id)}>{!target ? 'Повторить курс' : (p.done.length || answered) ? 'Продолжить' : 'Начать курс'} <ArrowRight size={18}/></Link>
+        <Link className="cr-btn" to={path(target || lessons[0].id)}>{!target ? 'Повторить курс' : (p.unit || p.done.length || answered) ? 'Продолжить' : 'Начать курс'} <ArrowRight size={18}/></Link>
       </div>
       <Cipher/>
     </section>
@@ -78,7 +83,7 @@ function Contents({p}: {p: Progress}) {
         <progress aria-label="Уроки" value={p.done.length} max={lessons.length}/>
         <div className="cr-between">Вопросы <strong>{answered} / {questions.length}</strong></div>
         <progress aria-label="Ответы" value={answered} max={questions.length}/>
-        <p>Прогресс сохраняется в этом браузере. В общий счёт входят и уроки по безопасности ОС.</p>
+        <p>В общий счёт входят и уроки по безопасности ОС.</p>
         {!!mistakes && <Link to={path('review')}>Повторить ошибки <ArrowRight size={16}/></Link>}
       </aside>
     </div>
@@ -113,23 +118,58 @@ function Reader({lesson:l, p, save}: {lesson:Lesson; p:Progress; save:Save}) {
   </article>
 }
 
-function Course({storageKey}:{storageKey:string}) {
-  const [p, setProgress] = useState(() => readProgress(storageKey))
-  const [temporary, setTemporary] = useState(false)
+function Course({userId}:{userId?:number}) {
+  const [store] = useState(() => new CourseProgress(userId))
+  const { progress:p, phase, refresh, temporary } = useSyncExternalStore(store.subscribe, store.get)
+  const [guest] = useState(() => readProgress(guestKey))
+  const save = store.save
+  const loading = phase === 'loading'
+  const canImport = userId && !loading && (
+    guest.done.some(id => !p.done.includes(id)) ||
+    Object.keys(guest.answers).some(key => !(key in p.answers)) ||
+    (guest.unit && !p.unit && !p.done.length && !Object.keys(p.answers).length)
+  )
   const navigate = useNavigate()
   const {unit} = useParams()
   const lesson = lessons.find(l => l.id === unit)
   const block = blocks.find(b => b.id === unit)
   const title = lesson?.title || block?.title || (unit === 'review' ? 'Повторение ошибок' : 'Криптография')
   usePageTitle(title, {description:lesson?.intro || 'Открытый курс криптографии с практикой, примерами на Python и тестами по каждой теме.'})
-  const save: Save = progress => {
-    setProgress(progress)
-    try {localStorage.setItem(storageKey, JSON.stringify(progress)); setTemporary(false)}
-    catch {setTemporary(true)}
-  }
+  useEffect(() => {
+    if (!userId) return
+    const pull = () => {
+      if (document.visibilityState !== 'hidden') store.reload()
+    }
+    if (store.get().phase === 'loading' || !unit) store.reload()
+    window.addEventListener('online', pull)
+    window.addEventListener('focus', pull)
+    document.addEventListener('visibilitychange', pull)
+    const timer = window.setInterval(() => {
+      if (!unit || store.get().phase === 'offline') pull()
+    }, 30000)
+    return () => {
+      window.removeEventListener('online', pull)
+      window.removeEventListener('focus', pull)
+      document.removeEventListener('visibilitychange', pull)
+      window.clearInterval(timer)
+    }
+  }, [store, userId, unit])
+
+  useEffect(() => {
+    if (!loading && unit && isUnit(unit)) store.save({...store.get().progress, unit})
+  }, [unit, store, loading])
+  if (loading) return <main className="cr" role="status">Загружаем прогресс…</main>
   if (unit && !lesson && !block && unit !== 'review') return <Navigate to={base} replace/>
   return <main className="cr" lang="ru">
-    {temporary && <p role="alert">Браузер не разрешил сохранение. Прогресс доступен до перезагрузки страницы.</p>}
+    <div className={'cr-sync' + (unit ? ' cr-sync-narrow' : '')}>
+      {phase === 'guest' && <span>Гостевой режим · <a href={(import.meta.env.VITE_MAIN_SITE_URL || 'https://aziral.com') + '/login?redirect=' + encodeURIComponent(window.location.href)}>Войти для синхронизации</a></span>}
+      {phase === 'saved' && <span><Check size={15}/> Сохранено в аккаунте</span>}
+      {phase === 'saving' && <span>Сохраняем…</span>}
+      {phase === 'offline' && <span role="alert">Нет связи с сервером. <button onClick={store.reload}>Повторить</button></span>}
+      {phase === 'expired' && <span role="alert">Сеанс изменился. <button onClick={() => window.location.reload()}>Обновить страницу</button></span>}
+      {temporary && phase !== 'saved' && <span role="alert">Браузер не разрешил локальное сохранение.</span>}
+      {canImport && <button onClick={() => save(mergeProgress(p,guest))}>Перенести гостевой прогресс с этого устройства</button>}
+    </div>
     {!unit ? <Contents p={p}/> : <div className="cr-read">
       <div className="cr-between cr-nav">
         <Link to={base}><ArrowLeft size={17}/> Программа</Link>
@@ -141,7 +181,7 @@ function Course({storageKey}:{storageKey:string}) {
           </optgroup>)}
         </select>
       </div>
-      {lesson ? <Reader key={unit} lesson={lesson} p={p} save={save}/> : <Quiz key={unit} block={block} progress={p} save={save}/>}
+      {lesson ? <Reader key={unit} lesson={lesson} p={p} save={save}/> : <Quiz key={unit + '-' + refresh} block={block} progress={p} save={save}/>}
     </div>}
   </main>
 }
@@ -149,6 +189,5 @@ function Course({storageKey}:{storageKey:string}) {
 export default function CryptographyPage() {
   const {user, loading} = useAuth()
   if (loading) return <main className="cr" role="status">Открываем курс…</main>
-  const storageKey = 'aziral:crypto:v1:' + (user?.id ?? 'guest')
-  return <Course key={storageKey} storageKey={storageKey}/>
+  return <Course key={user?.id ?? 'guest'} userId={user?.id}/>
 }

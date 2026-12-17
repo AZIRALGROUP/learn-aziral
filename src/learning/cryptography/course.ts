@@ -27,20 +27,29 @@ export const path = (id: string) => base + '/' + id
 export type Progress = {
   done: string[]
   answers: Record<string, number>
+  unit?: string
 }
 export type Save = (state: Progress) => void
 
-export function readProgress(key: string): Progress {
+export const guestKey = 'aziral:crypto:v1:guest'
+export const isUnit = (id?: string) => id === 'review' ||
+  lessons.some(l => l.id === id) || blocks.some(b => b.id === id)
+
+export function sanitize(data?: Partial<Progress>): Progress {
   const result: Progress = { done: [], answers: {} }
-  try {
-    const data = JSON.parse(localStorage.getItem(key) || '{}')
-    if (Array.isArray(data?.done)) result.done = lessons.filter(l => data.done.includes(l.id)).map(l => l.id)
-    for (const q of questions) {
-      const n = data?.answers?.[q.key]
-      if (Number.isInteger(n) && q.options[n] !== undefined) result.answers[q.key] = n
-    }
-  } catch { /* A new session can still run in memory. */ }
+  const done = data?.done
+  if (Array.isArray(done)) result.done = lessons.filter(l => done.includes(l.id)).map(l => l.id)
+  for (const q of questions) {
+    const n = data?.answers?.[q.key]
+    if (n !== undefined && Number.isInteger(n) && q.options[n] !== undefined) result.answers[q.key] = n
+  }
+  if (isUnit(data?.unit)) result.unit = data?.unit
   return result
+}
+
+export function readProgress(key: string): Progress {
+  try { return sanitize(JSON.parse(localStorage.getItem(key) || '{}')) }
+  catch { return sanitize() }
 }
 
 export const missed = (p: Progress) => questions.filter(q =>
