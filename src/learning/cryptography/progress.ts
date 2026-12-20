@@ -1,6 +1,7 @@
+import { archiveCases, oldCases } from '../legacy'
 import { guestKey, questions, readProgress, sanitize, type Progress } from './course'
 
-type Snapshot = { userId: number; revision: number; progress: Progress }
+type Snapshot = { userId: number; revision: number; progress: Progress; legacy?: Pick<Progress, 'done' | 'answers'> }
 type Phase = 'loading' | 'guest' | 'saving' | 'saved' | 'offline' | 'expired'
 type State = { progress: Progress; phase: Phase; temporary: boolean; refresh: number }
 const same = (a: Progress, b: Progress) => JSON.stringify(sanitize(a)) === JSON.stringify(sanitize(b))
@@ -19,17 +20,29 @@ export function mergeProgress(remote: Progress, local: Progress, base?: Progress
 }
 
 async function request(userId: number, payload?: Snapshot): Promise<Snapshot> {
+  // The independently deployed API still stores old case results in this row.
+  // Preserve them across crypto writes without counting them as crypto progress.
+  const progress = payload && {
+    ...payload.progress,
+    done: [...payload.progress.done, ...(payload.legacy?.done ?? [])],
+    answers: {...payload.progress.answers, ...payload.legacy?.answers},
+  }
   const response = await fetch('/api/learning/cryptography', {
     method: payload ? 'PUT' : 'GET', credentials: 'include', cache: 'no-store',
     signal: AbortSignal.timeout(10000),
-    ...(payload && { keepalive: true, headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) }),
+    ...(payload && { keepalive: true, headers: {'Content-Type':'application/json'}, body: JSON.stringify({ userId, revision: payload.revision, progress }) }),
   })
   if (!response.ok) throw new Error(String(response.status))
   const data: Snapshot = await response.json()
   if (data.userId !== userId) throw new Error('403')
   if (!Number.isSafeInteger(data.revision) || data.revision < 0 ||
       !Array.isArray(data.progress?.done) || !data.progress.answers) throw new Error('invalid')
-  return { ...data, progress: sanitize(data.progress) }
+  try { archiveCases('aziral:crypto:v1:' + userId, data.progress) } catch { /* Storage may be disabled. */ }
+  const legacy = {
+    done: data.progress.done.filter(id => oldCases.includes(id)),
+    answers: Object.fromEntries(Object.entries(data.progress.answers).filter(([key]) => key.startsWith('oss-'))),
+  }
+  return { ...data, legacy, progress: sanitize(data.progress) }
 }
 
 export class CourseProgress {
@@ -43,12 +56,13 @@ export class CourseProgress {
   constructor(userId?: number) {
     this.userId = userId
     this.key = userId ? 'aziral:crypto:v1:' + userId : guestKey
+    try { archiveCases(this.key, JSON.parse(localStorage.getItem(this.key) || '{}')) } catch { /* Unavailable cache. */ }
     this.state = {progress:readProgress(this.key), phase:userId ? 'loading' : 'guest', temporary:false, refresh:0}
     if (userId) {
       try {
         const saved = JSON.parse(localStorage.getItem(this.key) || '{}')?.synced
         if (saved?.userId === userId && Number.isSafeInteger(saved.revision)) {
-          this.base = {userId, revision:saved.revision, progress:sanitize(saved.progress)}
+          this.base = {userId, revision:saved.revision, legacy:saved.legacy, progress:sanitize(saved.progress)}
         }
       } catch { /* Old clients stored just the progress. */ }
     }

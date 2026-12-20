@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
   GraduationCap, User, LogOut, ChevronDown, BookOpen,
-  Menu, X, ClipboardList, ExternalLink, KeyRound,
+  Menu, X, ClipboardList, ExternalLink, KeyRound, ShieldCheck,
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { LanguageSwitcher } from "./LanguageSwitcher";
@@ -56,6 +56,7 @@ export function Navbar() {
   const navLinks = [
     { label: "Каталог",         href: "/",          icon: BookOpen,       desc: "Курсы и обучение" },
     { label: "Криптография", href: "/cryptography", icon: KeyRound, desc: "Уроки, практика и тесты" },
+    { label: "OSS", href: "/oss", icon: ShieldCheck, desc: "Безопасность ОС" },
     { label: "Создание тестов", href: "/study",     icon: ClipboardList,  desc: "Все доступные тесты" },
     { label: "Инструкторам",    href: "/instructor", icon: GraduationCap,  desc: "Создавайте курсы и тесты" },
   ];

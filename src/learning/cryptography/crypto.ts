@@ -1,4 +1,4 @@
-import type { Lesson } from './model';
+import type { Lesson } from '../lesson';
 
 export const crypto: Lesson[] = [
   {

@@ -326,9 +326,14 @@ export function ProfilePage() {
         </div>
 
         {tab === "progress" && <>
-          <Link to="/cryptography" className="mb-4 inline-flex min-h-11 items-center gap-2 text-[#0047FF] hover:underline">
-            <BookOpen size={18}/> Криптография · Мой прогресс <ArrowRight size={16}/>
-          </Link>
+          <div className="flex flex-wrap gap-x-6 mb-4">
+            <Link to="/cryptography" className=" inline-flex min-h-11 items-center gap-2 text-[#0047FF] hover:underline">
+              <BookOpen size={18}/> Криптография · Мой прогресс <ArrowRight size={16}/>
+            </Link>
+            <Link to="/oss" className=" inline-flex min-h-11 items-center gap-2 text-[#0047FF] hover:underline">
+              <BookOpen size={18}/> OSS · Мой прогресс <ArrowRight size={16}/>
+            </Link>
+          </div>
           <SharedLearningPanel onXp={setUserXp} />
         </>}
         {/* Tests tab */}

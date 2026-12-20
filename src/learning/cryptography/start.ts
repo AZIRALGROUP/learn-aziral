@@ -1,4 +1,4 @@
-import type { Lesson } from './model'
+import type { Lesson } from '../lesson'
 type Q = Lesson['questions'][number]
 const q = (ask:string, correct:number, options:Q['options'], why:string):Q => ({ask,correct,options,why})
 export const start:Lesson[]=[

@@ -21,9 +21,9 @@ afterEach(() => {cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks()})
 
 describe('Public cryptography course', () => {
   it('covers each lesson once and has valid answers and explanations', () => {
-    expect(new Set(lessons.map(l => l.id)).size).toBe(24)
-    expect(new Set(questions.map(q => q.key)).size).toBe(57)
-    expect(blocks).toHaveLength(7)
+    expect(new Set(lessons.map(l => l.id)).size).toBe(18)
+    expect(new Set(questions.map(q => q.key)).size).toBe(45)
+    expect(blocks).toHaveLength(5)
     for (const q of questions) {
       expect(q.options[q.correct]).toBeTruthy()
       expect(new Set(q.options).size).toBe(3)

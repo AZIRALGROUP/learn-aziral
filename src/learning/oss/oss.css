@@ -1,0 +1,42 @@
+.oss .cr-top { padding-top: 0; gap: 32px }
+.oss .cr-top h1 { line-height: 1.1; letter-spacing: -.035em; font-weight: 700 }
+.oss-links, .oss-search { display: flex; gap: 16px; align-items: center; flex-wrap: wrap }
+.oss .cr-plain { font-size: 15px }
+.oss .cr-tabs a { margin: 0; gap: 5px }
+.oss .cr-tabs a:last-child { margin-left: auto }
+.oss-search { background: white; padding: 0 14px; gap: 10px; margin: 18px 0; border-radius: 12px; color: var(--muted) }
+.oss-search input { flex: 1; min-width: 0; height: 46px; color: var(--ink); font-size: 16px }
+.oss-search input::placeholder { color: var(--muted) }
+.oss .cr-body aside a { display: flex; justify-content: start }
+.oss .cr-body aside details { margin-top: 12px }
+.oss .cr-body aside details p { margin: 8px 0 }
+.oss .cr-paper h1 { line-height: 1.2; margin-top: 0 }
+.oss .cr-paper pre { overflow-wrap: anywhere }
+.oss .cr-review a { display: inline-block; padding-block: 8px }
+.oss-demo { background: #003bd4; color: white; padding: 20px 24px 10px; border-radius: 16px; font-size: 15px }
+.oss-demo .cr-between:first-child { margin-bottom: 9px; font-size: 17px }
+.oss-demo .cr-between:first-child span { font-size: 14px }
+.oss-demo small { font-size: 13px }
+.oss-demo .cr-plain { color: white; text-decoration: underline; text-underline-offset: 4px }
+.oss-demo :focus-visible { outline-color: white }
+.oss-lines { margin: 3px 20px 14px; border-inline: 1px solid #95bcff }
+.oss-lines button { display: flex; align-items: center; gap: 10px; width: 100%; position: relative; min-height: 36px; font-weight: 600; color: #c9dfff }
+.oss-lines button[aria-pressed=true], .oss-lines button:hover { color: white; font-weight: 800 }
+.oss-lines button i { height: 1px; background: currentColor; flex: 1 }
+.oss-lines button[aria-pressed=true] i { height: 3px }
+.oss-lines svg { position: absolute; right: -6px }
+.oss-lines .oss-reverse { left: -6px; transform: rotate(180deg) }
+.oss-lines + div { min-height: 3.2em }
+.oss .cr-paper .oss-demo { margin-top: 20px }
+.oss .cr-nav { flex-wrap: wrap }
+.oss .cr-nav a { min-height: 42px }
+.oss .cr-paper > .cr-plain { margin: 8px }
+@media (max-width:800px) {
+  .oss .cr-top { gap: 18px }
+  .oss-links { gap: 6px 14px }
+  .oss-demo { padding: 14px 18px 6px }
+  .oss .cr-tabs { gap: 0 14px }
+  .oss-search input { font-size: 16px }
+  .oss-search input::placeholder { font-size: 14px }
+  .oss .cr-nav { gap: 4px }
+}

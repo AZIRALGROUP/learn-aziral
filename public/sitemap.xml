@@ -2,6 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://learn.aziral.com/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>
   <url><loc>https://learn.aziral.com/cryptography</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://learn.aziral.com/oss</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>https://learn.aziral.com/study</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://learn.aziral.com/courses/1</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>https://learn.aziral.com/courses/2</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>

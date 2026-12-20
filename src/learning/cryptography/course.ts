@@ -1,7 +1,6 @@
 import { start } from './start'
 import { crypto } from './crypto'
-import { oss } from './oss'
-import type { Lesson } from './model'
+import type { Lesson } from '../lesson'
 
 function block(id: string, title: string, period: string, lessons: Lesson[]) {
   const questions = lessons.flatMap(lesson => lesson.questions.map((item, i) => ({
@@ -16,8 +15,6 @@ export const blocks = [
   block('test-ciphers', 'Классические шифры', 'Неделя 2', start.slice(6)),
   block('test-keys', 'От AES до RSA', 'Недели 3-6', crypto.slice(0, 4)),
   block('test-trust', 'Хеши, подписи и TLS', 'Недели 7-10', crypto.slice(4)),
-  block('test-threats', 'Угрозы и защита', 'OSS · Часть 1', oss.slice(0, 3)),
-  block('test-network', 'Безопасность сетей', 'OSS · Часть 2', oss.slice(3)),
 ]
 export type Block = typeof blocks[number]
 export const lessons = blocks.flatMap(b => b.lessons)

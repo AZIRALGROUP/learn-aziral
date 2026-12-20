@@ -1,14 +1,15 @@
+import { oldUnit } from '../legacy'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Check, ChevronDown, ChevronRight, CircleCheck, ListChecks, Minus, Plus } from 'lucide-react'
 import { usePageTitle } from '../../app/hooks/usePageTitle'
 import { useAuth } from '../../app/contexts/AuthContext'
 import { base, blocks, guestKey, isUnit, lessons, missed, nextUnit, path, questions, readProgress, type Progress, type Save } from './course'
-import type { Lesson } from './model'
+import type { Lesson } from '../lesson'
 import { CourseProgress, mergeProgress } from './progress'
 import { Lab } from './Lab'
 import { Quiz } from './Quiz'
-import './course.css'
+import '../course.css'
 
 function Cipher() {
   const [shift, set] = useState(3)
@@ -62,7 +63,6 @@ function Contents({p}: {p: Progress}) {
             <ListChecks size={20}/><span>{tests ? b.title : 'Тест по теме'}<small>{count === b.questions.length ? 'Верно ' + score + ' из ' + count : 'Вопросов ' + b.questions.length + (count ? ' · пройдено ' + count : '')}</small></span><ChevronRight size={18}/>
           </Link>
           return <div key={b.id}>
-            {i === 5 && <h2 className="cr-extra">Дополнительно · Безопасность ОС</h2>}
             {tests ? quiz : <details className="cr-section" open={focus || (!target && !i)}>
               <summary><span className="cr-order">{String(i+1).padStart(2,'0')}</span>
                 <span><small>{b.period}</small>{b.title}</span>
@@ -97,7 +97,7 @@ function Reader({lesson:l, p, save}: {lesson:Lesson; p:Progress; save:Save}) {
   const done = p.done.includes(l.id)
   const finish = () => { if (!done) save({...p, done:[...p.done,l.id]}) }
   return <article className="cr-paper">
-    <p className="cr-label">{l.id.startsWith('oss-') ? 'Безопасность ОС' : 'Неделя ' + l.week} · <span lang="en">{l.term}</span></p>
+    <p className="cr-label">{'Неделя ' + l.week} · <span lang="en">{l.term}</span></p>
     <h1>{l.title}</h1>
     <p className="cr-intro">{l.intro}</p>
     <ol>{l.steps.map(step => <li key={step}>{step}</li>)}</ol>
@@ -159,6 +159,7 @@ function Course({userId}:{userId?:number}) {
     if (!loading && unit && isUnit(unit)) store.save({...store.get().progress, unit})
   }, [unit, store, loading])
   if (loading) return <main className="cr" role="status">Загружаем прогресс…</main>
+  if (oldUnit(unit)) return <Navigate to={'/oss/' + unit} replace/>
   if (unit && !lesson && !block && unit !== 'review') return <Navigate to={base} replace/>
   return <main className="cr" lang="ru">
     <div className={'cr-sync' + (unit ? ' cr-sync-narrow' : '')}>

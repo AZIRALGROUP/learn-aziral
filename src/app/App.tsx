@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { Toaster } from './components/ui/sonner';
 import { Navbar } from './components/Navbar';
 
+const OssPage = lazy(() => import('../learning/oss/OssPage'));
 const CryptographyPage = lazy(() => import('../learning/cryptography/CryptographyPage'));
 const CoursesPage        = lazy(() => import('./pages/CoursesPage').then(m => ({ default: m.CoursesPage })));
 const CourseDetailPage   = lazy(() => import('./pages/CourseDetailPage').then(m => ({ default: m.CourseDetailPage })));
@@ -68,6 +69,7 @@ function AppRoutes() {
       <Navbar />
       <Suspense fallback={<PageLoader />}>
         <Routes>
+          <Route path="/oss/:unit?" element={<OssPage />} />
           <Route path="/cryptography/:unit?" element={<CryptographyPage />} />
           <Route path="/"                                element={<CoursesPage />} />
           <Route path="/courses/:id"                     element={<CourseDetailPage />} />
