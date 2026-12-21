@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, CheckCircle2, ChevronDown, ChevronRight, ListChecks, Mic, RotateCcw, Search } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, CheckCircle2, ChevronDown, ChevronRight, ListChecks, Mic, RotateCcw, Search } from 'lucide-react'
 import { useAuth } from '../../app/contexts/AuthContext'
 import { usePageTitle } from '../../app/hooks/usePageTitle'
-import { bank, dueTopics, lessonById, mistakes, next, path, read, sections, testKeys, topics, type Session } from './course'
+import { bank, dueTopics, isUnit, lessonById, mistakes, next, path, read, sections, testKeys, topics, type Session } from './course'
 import type { Topic } from './model'
 import { Oral, Practice } from './Practice'
+import { guestKey, mergeProgress, OssProgress } from './progress'
 import '../course.css'
 import './oss.css'
 
@@ -100,7 +101,7 @@ function Overview({p,save}:Session) {
         <progress aria-label="Уроки и разборы" value={p.done.length} max={topics.length}/>
         <div className="cr-between">Верные ответы <strong>{Object.values(p.answers).filter(v=>v===0).length} / {bank.length}</strong></div>
         <progress aria-label="Верные ответы" value={Object.values(p.answers).filter(v=>v===0).length} max={bank.length}/>
-        <p>Прогресс хранится в этом браузере.</p>
+
         <Link to={path('oral')}><Mic size={17}/>{due?'Пора повторить · '+due:'Устный опрос'}</Link>
         {!!errors && <Link to={path('review')}><RotateCcw size={17}/>Разобрать ошибки · {errors}</Link>}
         <details className="cr-review"><summary>Как готовиться</summary>
@@ -144,27 +145,59 @@ function Reader({topic:t,p,save}:Session & {topic:Topic}) {
   </article>
 }
 
-function Course({storageKey}:{storageKey:string}) {
+function Course({userId}:{userId?:number}) {
   const {unit=''}=useParams()
-  const [p,setProgress]=useState(()=>read(storageKey))
-  const [temporary,setTemporary]=useState(false)
+  const [store]=useState(()=>new OssProgress(userId))
+  const {progress:p,phase,temporary,refresh}=useSyncExternalStore(store.subscribe,store.get)
+  const [guest]=useState(()=>read(guestKey))
+  const save=store.save
   const topic=lessonById.get(unit)
+  const loading=phase==='loading'
+  const imported=userId ? mergeProgress(p,guest) : p
+  const canImport=userId && !loading && phase!=='expired' &&
+    JSON.stringify(imported)!==JSON.stringify(p)
   usePageTitle((topic?.title ?? 'Безопасность ОС')+' · OSS',{description:topic?.intro ?? 'Курс Operating System Security с примерами в Ubuntu, устной практикой и тестами.'})
-  function save(value:typeof p) {
-    setProgress(value)
-    try { localStorage.setItem(storageKey,JSON.stringify(value)); setTemporary(false) }
-    catch { setTemporary(true) }
-  }
-  if (unit && !topic && !testKeys(unit) && unit!=='review' && unit!=='oral') return <Navigate to="/oss" replace/>
+  useEffect(()=>{
+    if (!userId) return
+    const pull=()=>{
+      if (document.visibilityState!=='hidden') store.reload()
+    }
+    if (!unit || store.get().phase==='loading') store.reload()
+    window.addEventListener('online',pull)
+    window.addEventListener('focus',pull)
+    document.addEventListener('visibilitychange',pull)
+    const timer=window.setInterval(()=>{
+      if (!unit || store.get().phase==='offline') pull()
+    },30000)
+    return ()=>{
+      window.removeEventListener('online',pull)
+      window.removeEventListener('focus',pull)
+      document.removeEventListener('visibilitychange',pull)
+      window.clearInterval(timer)
+    }
+  },[store,unit,userId])
+  useEffect(()=>{
+    if (!loading && isUnit(unit)) store.visit(unit)
+  },[store,unit,loading])
+  if (loading) return <main className="cr" role="status">Загружаем прогресс OSS…</main>
+  if (unit && !isUnit(unit)) return <Navigate to="/oss" replace/>
   return <main className="cr oss" lang="ru">
-    {temporary && <p role="alert">Браузер не разрешил сохранение. Прогресс доступен до закрытия страницы.</p>}
+    <div className={'cr-sync'+(unit?' cr-sync-narrow':'')}>
+      {phase==='guest' && <span>Прогресс на этом устройстве · <a href={(import.meta.env.VITE_MAIN_SITE_URL || 'https://aziral.com')+'/login?redirect='+encodeURIComponent(window.location.href)}>Войти для синхронизации</a></span>}
+      {phase==='saved' && <span><Check size={15}/> Сохранено в аккаунте</span>}
+      {phase==='saving' && <span>Синхронизируем прогресс…</span>}
+      {phase==='offline' && <span role="alert">Нет связи с сервером. <button onClick={store.reload}>Повторить</button></span>}
+      {phase==='expired' && <span role="alert">Сеанс завершён. <button onClick={()=>window.location.reload()}>Обновить страницу</button></span>}
+      {temporary && phase!=='saved' && <span role="alert">Браузер не разрешил локальное сохранение.</span>}
+      {canImport && <button onClick={()=>save(imported)}>Перенести гостевой прогресс с этого устройства</button>}
+    </div>
     {!unit?<Overview p={p} save={save}/>:<div className="cr-read">
       <nav className="cr-between cr-nav">
         <Link to="/oss"><ArrowLeft size={17}/>Программа OSS</Link>
         <Link to={path('oral')}>Устный опрос</Link>
       </nav>
       {topic?<Reader key={unit} topic={topic} p={p} save={save}/>:
-        unit==='oral'?<Oral p={p} save={save}/>:<Practice key={unit} p={p} save={save} unit={unit}/>}
+        unit==='oral'?<Oral key={unit+'-'+refresh} p={p} save={save}/>:<Practice key={unit+'-'+refresh} p={p} save={save} unit={unit}/>}
     </div>}
   </main>
 }
@@ -172,6 +205,5 @@ function Course({storageKey}:{storageKey:string}) {
 export default function OssPage() {
   const {user,loading}=useAuth()
   if (loading) return <main className="cr" role="status">Открываем курс…</main>
-  const key='aziral:oss:v1:'+(user?.id ?? 'guest')
-  return <Course key={key} storageKey={key}/>
+  return <Course key={user?.id ?? 'guest'} userId={user?.id}/>
 }

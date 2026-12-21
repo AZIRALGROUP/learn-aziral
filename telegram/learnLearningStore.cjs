@@ -38,6 +38,99 @@ function validateCryptoProgress(input,userId) {
     fail(400,'Некорректный прогресс курса');
   }
 }
+
+// Keep the standalone OSS course contract in sync with the frontend through
+// test/oss-progress.test.mjs. The API is deployed independently of Vite.
+const ossGroups = new Map([
+  ['week1', ['actors','data','windows','controls','soc','shell','services','cia','principles','stride','platforms']],
+  ['week2', ['risk','hackers','indicators','tools','malware','ransom','access','social','dos','memory','ip','spoof','tcp','udp']],
+  ['test-threats', ['oss-risk','oss-malware','oss-trust']],
+  ['test-network', ['oss-availability','oss-ip','oss-transport']],
+]);
+// Correct indices before case questions moved the correct answer to index 0.
+const oldOssCorrect = new Map([
+  ['oss-risk',[1,2]], ['oss-malware',[0,1]], ['oss-trust',[2,0]],
+  ['oss-availability',[1,2]], ['oss-ip',[0,1]], ['oss-transport',[2,0]],
+]);
+const ossTopics = new Set([...ossGroups.values()].flat());
+const ossQuestions = new Map();
+const ossTests = new Map();
+for (const [group, topics] of ossGroups) {
+  const groupKeys = [];
+  for (const topic of topics) {
+    const keys = Array.from({length:oldOssCorrect.has(topic) ? 2 : 3}, (_,i) => topic+'-'+i);
+    for (const key of keys) ossQuestions.set(key,3);
+    ossTests.set('quiz-'+topic,keys);
+    groupKeys.push(...keys);
+  }
+  ossTests.set(group,groupKeys);
+}
+const ossExamKeys = Array.from({length:20}, (_,i) => 'exam-'+i);
+for (const key of ossExamKeys) ossQuestions.set(key,4);
+ossTests.set('exam',ossExamKeys);
+const ossUnits = new Set([...ossTopics,...ossTests.keys(),'review','oral']);
+
+function record(value) {
+  return value !== null && typeof value === 'object' &&
+    [Object.prototype,null].includes(Object.getPrototypeOf(value));
+}
+function fields(value, required, optional=[]) {
+  return record(value) && required.every(key => Object.hasOwn(value,key)) &&
+    Object.keys(value).every(key => required.includes(key) || optional.includes(key));
+}
+function validOssPick(key,n) {
+  return ossQuestions.has(key) && Number.isInteger(n) && n >= 0 && n < ossQuestions.get(key);
+}
+function validOssRun(unit,run) {
+  const keys = ossTests.get(unit);
+  return !!keys && fields(run,['keys','picks']) && Array.isArray(run.keys) &&
+    run.keys.length === keys.length && new Set(run.keys).size === keys.length &&
+    [...run.keys].every(key => keys.includes(key)) && Array.isArray(run.picks) &&
+    run.picks.length <= keys.length &&
+    [...run.picks].every((n,i) => validOssPick(run.keys[i],n));
+}
+function validateOssProgress(input,userId) {
+  if (!fields(input,['userId','revision','progress']) ||
+      !Number.isSafeInteger(input.userId) || !Number.isSafeInteger(input.revision) ||
+      input.revision < 0 || input.revision >= Number.MAX_SAFE_INTEGER) {
+    fail(400,'Некорректные параметры сохранения');
+  }
+  if (input.userId !== userId) fail(403,'Аккаунт изменился. Обновите страницу');
+  const p = input.progress;
+  if (!fields(p,['done','answers','cards','runs'],['last']) ||
+      !Array.isArray(p.done) || p.done.length > ossTopics.size ||
+      new Set(p.done).size !== p.done.length || [...p.done].some(id => !ossTopics.has(id)) ||
+      (Object.hasOwn(p,'last') && !ossUnits.has(p.last)) ||
+      !record(p.answers) || Object.keys(p.answers).length > ossQuestions.size ||
+      Object.entries(p.answers).some(([key,n]) => !validOssPick(key,n)) ||
+      !record(p.cards) || Object.keys(p.cards).length > ossTopics.size ||
+      Object.entries(p.cards).some(([id,card]) => !ossTopics.has(id) ||
+        !fields(card,['due','level']) || !Number.isSafeInteger(card.due) ||
+        card.due < 0 || card.due > 8.64e15 ||
+        !Number.isInteger(card.level) || card.level < 0 || card.level > 5) ||
+      !record(p.runs) || Object.keys(p.runs).length > ossTests.size ||
+      Object.entries(p.runs).some(([unit,run]) => !validOssRun(unit,run))) {
+    fail(400,'Некорректный прогресс курса');
+  }
+}
+
+function ossFromCrypto(old) {
+  const progress = {done:[],answers:{},cards:{},runs:{}};
+  if (!old) return progress;
+  progress.done = [...oldOssCorrect.keys()].filter(id => old.done?.includes(id));
+  for (const [id,correct] of oldOssCorrect) {
+    correct.forEach((answer,i) => {
+      const key = id+'-'+i;
+      const pick = old.answers?.[key];
+      if ([0,1,2].includes(pick)) progress.answers[key] = pick===answer ? 0 : pick<answer ? pick+1 : pick;
+    });
+  }
+  if (oldOssCorrect.has(old.unit) || ['test-threats','test-network'].includes(old.unit)) {
+    progress.last = old.unit;
+  }
+  return progress;
+}
+
 function normalize(q) {
   if (q.correct_index !== undefined) return {question:q.question,options:parse(q.options),correct:Number(q.correct_index),explanation:'',type:'single',quizId:q.id};
   if (q.type==='order') {
@@ -87,6 +180,9 @@ module.exports=function createLearningStore({db,clock=Date.now}) {
     CREATE TABLE IF NOT EXISTS learn_personal_courses(user_id INTEGER NOT NULL,course_key TEXT NOT NULL,title TEXT NOT NULL,description TEXT NOT NULL,lessons TEXT NOT NULL,PRIMARY KEY(user_id,course_key));
     CREATE TABLE IF NOT EXISTS learn_personal_progress(user_id INTEGER NOT NULL,course_key TEXT NOT NULL,lesson INTEGER NOT NULL,PRIMARY KEY(user_id,course_key,lesson));
     CREATE TABLE IF NOT EXISTS learn_crypto_progress(
+      user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      revision INTEGER NOT NULL, progress TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS learn_oss_progress(
       user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
       revision INTEGER NOT NULL, progress TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS learn_duel_history(user_id INTEGER NOT NULL,duel_id TEXT NOT NULL,title TEXT NOT NULL,opponent TEXT NOT NULL,score INTEGER NOT NULL,correct INTEGER NOT NULL,total INTEGER NOT NULL,finished INTEGER NOT NULL,PRIMARY KEY(user_id,duel_id));
@@ -286,10 +382,33 @@ module.exports=function createLearningStore({db,clock=Date.now}) {
     if (!result.changes) fail(409,'На другом устройстве уже есть изменения');
     return {userId,revision:revision+1,progress};
   }
+  function ossProgress(userId,method,input) {
+    if (method === 'GET') {
+      const row = db.prepare('SELECT revision,progress FROM learn_oss_progress WHERE user_id=?').get(userId);
+      if (row) return {userId,revision:row.revision,progress:parse(row.progress)};
+      // Seed an unsaved account from the earlier combined course. The first
+      // OSS write persists that snapshot without modifying cryptography.
+      const old = db.prepare('SELECT progress FROM learn_crypto_progress WHERE user_id=?').get(userId);
+      return {userId,revision:0,progress:ossFromCrypto(old && parse(old.progress))};
+    }
+    validateOssProgress(input,userId);
+    const {revision,progress} = input;
+    const json = JSON.stringify(progress);
+    const result = revision === 0
+      ? db.prepare('INSERT INTO learn_oss_progress(user_id,revision,progress) VALUES (?,1,?) ON CONFLICT(user_id) DO NOTHING')
+          .run(userId,json)
+      : db.prepare('UPDATE learn_oss_progress SET revision=revision+1,progress=? WHERE user_id=? AND revision=?')
+          .run(json,userId,revision);
+    if (!result.changes) fail(409,'На другом устройстве уже есть изменения');
+    return {userId,revision:revision+1,progress};
+  }
   function handle(userId,method,path,input={},trusted=false) {
     const u=user(userId);
     if (!trusted && path==='/cryptography' && (method==='GET' || method==='PUT')) {
       return cryptoProgress(u.id,method,input);
+    }
+    if (!trusted && path==='/oss' && (method==='GET' || method==='PUT')) {
+      return ossProgress(u.id,method,input);
     }
     if(method==='GET'&&path==='/summary')return summary(u);
     const preview=path.match(/^\/tests\/((?:site|lesson)-[1-9]\d{0,9})$/);

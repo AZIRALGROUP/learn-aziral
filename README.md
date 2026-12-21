@@ -39,6 +39,22 @@ Deploy `telegram/learnLearningStore.cjs` to the API as
 payload. Keep this file in sync on subsequent API rebuilds. The contract test
 in `telegram/test/cryptography.test.mjs` checks all current course IDs.
 
+## OS Security progress
+
+The standalone course at `/oss` keeps guest progress in the browser. Signed-in
+learners sync lessons, answers, review card schedules, quiz attempts (including
+question order and partial answers) and the current unit through GET and PUT
+at `/api/learning/oss`. The API stores a separate revisioned
+`learn_oss_progress` row owned by the authenticated user. Existing account-local
+OSS progress is merged on first load. Guest transfer is explicit. Initial
+snapshots can also include old OSS case results from the original cryptography
+course.
+
+Publish the updated canonical `telegram/learnLearningStore.cjs` to the API
+before publishing the frontend, and preserve that file in subsequent API
+rebuilds. The contract test in `telegram/test/oss-progress.test.mjs` covers
+the accepted IDs and question counts.
+
 ## Frontend development
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.

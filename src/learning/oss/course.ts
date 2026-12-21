@@ -35,6 +35,8 @@ for (const s of sections) {
 }
 tests.set('exam',exam.map((_,i) => 'exam-'+i))
 export const testKeys = (unit:string) => tests.get(unit)
+export const isUnit = (unit?: string) => !!unit &&
+  (lessonById.has(unit) || tests.has(unit) || unit === 'review' || unit === 'oral')
 export function shuffle<T>(items:T[]) {
   const copy = [...items]
   for (let i=copy.length-1;i>0;i--) {
@@ -75,37 +77,51 @@ export function next(p:Progress) {
   }
   return mistakes(p).length ? 'review' : 'exam'
 }
-export function read(key:string):Progress {
+export function sanitize(cache?: Partial<Progress>):Progress {
   const p:Progress = {done:[], answers:{}, cards:{}, runs:{}}
+  for (const t of topics) {
+    if (Array.isArray(cache?.done) && cache.done.includes(t.id)) p.done.push(t.id)
+    const card = cache?.cards?.[t.id]
+    if (card && Number.isSafeInteger(card.due) && card.due >= 0 && card.due <= 8.64e15 &&
+        Number.isInteger(card.level) && card.level >= 0 && card.level <= 5) {
+      p.cards[t.id] = {due:card.due,level:card.level}
+    }
+  }
+  for (const q of bank) {
+    const n = cache?.answers?.[q.key]
+    if (n !== undefined && Number.isInteger(n) && q.options[n]) p.answers[q.key]=n
+  }
+  for (const [id,keys] of tests) {
+    const run = cache?.runs?.[id]
+    if (run && Array.isArray(run.keys) && run.keys.length === keys.length &&
+        new Set(run.keys).size === keys.length && run.keys.every(k=>keys.includes(k)) &&
+        Array.isArray(run.picks) && run.picks.length <= keys.length &&
+        run.picks.every((v,i)=>Number.isInteger(v) && lookup.get(run.keys[i])?.options[v])) {
+      p.runs[id] = {keys:[...run.keys],picks:[...run.picks]}
+    }
+  }
+  if (cache && isUnit(cache.last)) p.last=cache.last
+  return p
+}
+
+export function read(key:string):Progress {
   try {
     const cache = JSON.parse(localStorage.getItem(key) || '{}')
+    const p = sanitize(cache)
+    // Once synced, the versioned server state is authoritative.
+    if (cache?.synced) return p
     const legacyKey = key.replace('oss:v1','crypto:v1')
     try { archiveCases(legacyKey, JSON.parse(localStorage.getItem(legacyKey) || '{}')) } catch { /* No readable history. */ }
     const history = JSON.parse(localStorage.getItem(key.replace('oss:v1','oss:archive')) || '{}')
     for (const t of topics) {
-      if (Array.isArray(cache?.done) && cache.done.includes(t.id) ||
-        Array.isArray(history?.done) && history.done.includes(t.id)) p.done.push(t.id)
-      const card = cache?.cards?.[t.id]
-      if (Number.isFinite(card?.due) && Number.isInteger(card.level) && card.level>=0) p.cards[t.id]=card
+      if (!p.done.includes(t.id) && Array.isArray(history?.done) && history.done.includes(t.id)) p.done.push(t.id)
     }
     for (const l of oss) l.questions.forEach((q,i) => {
       const id = l.id+'-'+i
       const pick = history?.answers?.[id]
-      if ([0,1,2].includes(pick)) p.answers[id] = pick === q.correct ? 0 : pick < q.correct ? pick+1 : pick
+      if (!(id in p.answers) && [0,1,2].includes(pick)) p.answers[id] = pick === q.correct ? 0 : pick < q.correct ? pick+1 : pick
     })
-    for (const q of bank) {
-      const n = cache?.answers?.[q.key]
-      if (Number.isInteger(n) && q.options[n]) p.answers[q.key]=n
-    }
-    for (const [id,keys] of tests) {
-      const run:Run = cache?.runs?.[id]
-      if (Array.isArray(run?.keys) && run.keys.length === keys.length &&
-          new Set(run.keys).size === keys.length && run.keys.every(k=>keys.includes(k)) &&
-          Array.isArray(run.picks) && run.picks.length <= keys.length &&
-          run.picks.every((v,i)=>Number.isInteger(v) && lookup.get(run.keys[i])?.options[v])) p.runs[id]=run
-    }
-    if (lessonById.has(cache?.last) || tests.has(cache?.last)) p.last=cache.last
-    else if (oldUnit(history?.unit) && !cache?.done) p.last=history.unit
-  } catch { /* Empty or unavailable browser storage. */ }
-  return p
+    if (!p.last && oldUnit(history?.unit) && !cache?.done) p.last=history.unit
+    return sanitize(p)
+  } catch { return sanitize() }
 }
