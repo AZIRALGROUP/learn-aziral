@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Check, RotateCcw, X } from 'lucide-react'
 import { base, blocks, missed, path, type Block, type Progress, type Save } from './course'
@@ -7,10 +7,13 @@ export function Quiz({ block, progress, save }: { block?: Block; progress: Progr
   const { answers } = progress
   const unit = block?.id ?? 'review'
   const [queue, setQueue] = useState(() => block?.questions ?? missed(progress))
-  const [index, setIndex] = useState(() =>
-    block ? queue.filter(q => q.key in answers).length : 0)
+  const [pending, setPending] = useState(() => block ? queue.filter(q => !(q.key in answers)) : queue)
+  const [index, setIndex] = useState(0)
   const [choice, setChoice] = useState<number | null>(null)
-  const q = queue[index]
+  const q = pending[index]
+  const position = queue.length - pending.length + index
+  const heading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => { if (index > 0) heading.current?.focus({preventScroll:true}) }, [index])
   const title = block?.title ?? 'Повторение ошибок'
   const incorrect = queue.filter(item => item.correct !== answers[item.key])
   const next = block && blocks[blocks.indexOf(block) + 1]
@@ -27,18 +30,25 @@ export function Quiz({ block, progress, save }: { block?: Block; progress: Progr
       save({ ...progress, unit, answers: rest })
     }
     setQueue(round)
+    setPending(round)
     setIndex(0)
     setChoice(null)
   }
   if (!q) return <article className="cr-paper">
     <p className="cr-label">{title}</p>
-    <h1>{queue.length ? 'Верно ' + (queue.length - incorrect.length) + ' из ' + queue.length : 'Ошибок пока нет'}</h1>
+    <h1 ref={heading} tabIndex={-1}>{queue.length ? 'Верно ' + (queue.length - incorrect.length) + ' из ' + queue.length : 'Ошибок пока нет'}</h1>
+    {!!queue.length && <div className="crypto-quiz-result">
+      <strong className="cl-score">{Math.round(100 * (queue.length - incorrect.length) / queue.length)}%</strong>
+      <progress aria-label="Доля верных ответов" value={queue.length - incorrect.length} max={queue.length}/>
+      <p>{incorrect.length ? 'Повтори сложные вопросы из разбора ниже. Затем проверь себя ещё раз.' : 'Отличный результат! Попробуй объяснить ключевые понятия своими словами, прежде чем продолжить.'}</p>
+    </div>}
     <div className="cr-actions">
       {!!incorrect.length && <button className="cr-btn" onClick={() => reset(true)}>Повторить ошибки <RotateCcw size={16}/></button>}
       {block && <button className="cr-btn cr-light" onClick={() => reset(false)}>Пройти заново</button>}
       <Link className="cr-btn" to={next ? path(next.lessons[0].id) : base}>{next ? 'Следующая тема' : 'К программе'} <ArrowRight size={17}/></Link>
+      {block === blocks.at(-1) && !incorrect.length && <Link className="cr-plain" to={base+'/premium'}>Открыть программу недель 3-10 <ArrowRight size={16}/></Link>}
     </div>
-    {queue.map(item => <details className="cr-review" key={item.key}>
+    {queue.map(item => <details className="cr-review" key={item.key} open={answers[item.key] !== item.correct}>
       <summary>{answers[item.key] === item.correct ? '✓ ' : '✗ '}{item.ask}</summary>
       <p>Твой ответ - {item.options[answers[item.key]]}</p>
       <p>Верный ответ - {item.options[item.correct]}. {item.why}</p>
@@ -47,9 +57,9 @@ export function Quiz({ block, progress, save }: { block?: Block; progress: Progr
   </article>
 
   return <article className="cr-paper" aria-live="polite">
-    <div className="cr-between"><span className="cr-label">{title}</span><span>{index + 1} / {queue.length}</span></div>
-    <progress aria-label="Вопросы" value={index + Number(choice !== null)} max={queue.length}/>
-    <h1 className="cr-question">{q.ask}</h1>
+    <div className="cr-between"><span className="cr-label">{title}</span><span>{position + 1} / {queue.length}</span></div>
+    <progress aria-label="Вопросы" value={position + Number(choice !== null)} max={queue.length}/>
+    <h1 ref={heading} tabIndex={-1} className="cr-question">{q.ask}</h1>
     <div className="cr-choices">
       {q.options.map((text,n) => {
         const right = choice !== null && n === q.correct
@@ -61,10 +71,10 @@ export function Quiz({ block, progress, save }: { block?: Block; progress: Progr
         </button>
       })}
     </div>
-    {choice !== null && <div role="status">
+    {choice !== null && <div role="status" className="crypto-quiz-feedback">
       <p><strong>{choice === q.correct ? 'Верно. ' : 'Правильный ответ - ' + q.options[q.correct] + '. '}</strong>{q.why}</p>
       <button className="cr-btn" onClick={() => {setIndex(index + 1); setChoice(null); window.scrollTo(0,0)}}>
-        {index + 1 === queue.length ? 'Результаты' : 'Следующий вопрос'} <ArrowRight size={17}/>
+        {index + 1 === pending.length ? 'Результаты' : 'Следующий вопрос'} <ArrowRight size={17}/>
       </button>
     </div>}
   </article>

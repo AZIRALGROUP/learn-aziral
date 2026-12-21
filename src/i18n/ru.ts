@@ -276,6 +276,8 @@ export const ru = {
     cat_devops: "DevOps & Cloud",
     cat_design: "UI/UX Дизайн",
     trial_two_weeks: "2 недели бесплатно",
+    full_course_price: "Полный курс {{price}} ₸",
+    start_learning: "Начать учиться",
     cat_security: "Кибербезопасность",
     cat_other: "Другое",
     level_all: "Все уровни",

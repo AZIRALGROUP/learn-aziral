@@ -1,4 +1,5 @@
 import { PremiumPanel } from '../premium/PremiumPage'
+import { StudyCoach, StudyTrail } from '../StudyGuide'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, ChevronDown, ChevronRight, ListChecks, Mic, RotateCcw, Search } from 'lucide-react'
@@ -7,6 +8,8 @@ import { usePageTitle } from '../../app/hooks/usePageTitle'
 import { base, bank, dueTopics, isUnit, lessonById, mistakes, next, path, read, sections, testKeys, topics, type Session } from './course'
 import type { Topic } from './model'
 import { Oral, Practice } from './Practice'
+import { IncidentLab } from './IncidentLab'
+import { incidents } from './labs'
 import { guestKey, mergeProgress, OssProgress } from './progress'
 import '../course.css'
 import './oss.css'
@@ -42,14 +45,32 @@ function Overview({p,save}:Session) {
   const errors=mistakes(p).length
   const target=p.last || next(p)
   const exam=p.runs.exam
+  const recommended=next(p)
+  const currentTopic=lessonById.get(recommended)
+  const milestones=[
+    {label:'Неделя 1',skill:'Распознавать угрозы и защищать ОС',groups:sections.slice(0,1)},
+    {label:'Неделя 2',skill:'Различать атаки, вредоносное ПО и сетевые события',groups:sections.slice(1,2)},
+    {label:'Практика',skill:'Расследовать учебные инциденты',groups:sections.slice(2)},
+  ].map(({label,skill,groups})=>{
+    const items=groups.flatMap(s=>s.topics)
+    const unfinished=items.find(t=>!p.done.includes(t.id))
+    const quiz=groups.find(s=>testKeys(s.id)?.some(k=>!(k in p.answers)))
+    return {label,skill,completed:items.filter(t=>p.done.includes(t.id)).length,total:items.length,href:path(unfinished?.id ?? quiz?.id ?? groups[0].id)}
+  })
+  const recommendation=due ? {title:'Пора повторить · '+due,description:'Объясни ответ вслух, затем сравни с образцом. Интервал повторения зависит от твоего ответа.',href:path('oral'),action:'Открыть карточки'} :
+    errors ? {title:'Отработай ошибки',description:'Открой вопросы, в которых ошибся, и попробуй ответить снова.',href:path('review'),action:'Разобрать ошибки'} :
+    currentTopic ? {title:currentTopic.title,description:'Изучи пример, попробуй применить правило и закрепи его коротким тестом.',href:path(currentTopic.id),action:'К следующему уроку'} :
+    recommended==='exam' && exam?.picks.length===20 ? {title:'Переходи к защите ОС',description:'Бесплатные темы и пробный экзамен пройдены. Следующий этап - анализ журналов и реагирование на инциденты.',href:base+'/premium',action:'Посмотреть недели 3-10'} :
+    {title:recommended==='exam'?'Проверь готовность к экзамену':'Закрепи пройденную тему',description:recommended==='exam'?'20 вопросов на английском с разбором в конце.':'Проверь знания без конспекта и обрати внимание на объяснения.',href:path(recommended),action:'Открыть тест'}
   const search=query.trim().toLowerCase()
   const hits=topics.filter(t=>[t.title,t.intro,...t.steps,t.oral,t.answer,t.example,t.english].join(' ').toLowerCase().includes(search))
   const start=!!(p.last || p.done.length || Object.keys(p.answers).length)
   return <div className="cr-overview">
     <div className="cr-top">
       <div>
+        <p className="cr-label">10 недель · первые 2 бесплатно</p>
         <h1>Безопасность ОС</h1>
-        <p>10 недель OSS. Начни с двух бесплатных недель, разберись в угрозах и учись защищать Ubuntu.</p>
+        <p>Попробуй себя в роли аналитика: расследуй инциденты, распознавай атаки по признакам и осваивай защиту Ubuntu.</p>
         <div className="oss-links">
           <Link className="cr-btn" to={path(target)}>{start?'Продолжить':'Начать курс'} <ArrowRight size={18}/></Link>
           <Link className="cr-plain" to={path('exam')}>{exam?.picks.length===20?'Разбор экзамена':exam?'Продолжить экзамен':'Пробный экзамен'} · 20</Link>
@@ -57,6 +78,7 @@ function Overview({p,save}:Session) {
       </div>
       <Handshake/>
     </div>
+    <StudyTrail course="oss" milestones={milestones}/>
     <div className="cr-body">
       <div>
         <div className="cr-tabs">
@@ -89,7 +111,7 @@ function Overview({p,save}:Session) {
             </summary>
             {rows.map(t=><Link className="cr-row" key={t.id} to={path(t.id)} onClick={()=>save({...p,last:t.id})}>
               {p.done.includes(t.id)?<CheckCircle2 className="cr-done" aria-label="Пройдено" size={18}/>:<span className="cr-empty"/>}
-              <span>{t.title}</span><ChevronRight size={17}/>
+              <span>{t.title}{incidents[t.id] && <small className="cr-lab-tag">Симуляция инцидента</small>}</span><ChevronRight size={17}/>
             </Link>)}
             {!search && quiz}
           </details>
@@ -97,18 +119,12 @@ function Overview({p,save}:Session) {
         {tests && <Link className="cr-row cr-test" to={path('exam')}><ListChecks size={19}/><span>Пробный экзамен<small>20 вопросов на английском · разбор в конце</small></span><ChevronRight size={17}/></Link>}
       </div>
       <aside>
-        <h2>Бесплатная часть · мой прогресс</h2>
-        <div className="cr-between">Уроки и разборы <strong>{p.done.length} / {topics.length}</strong></div>
-        <progress aria-label="Уроки и разборы" value={p.done.length} max={topics.length}/>
-        <div className="cr-between">Верные ответы <strong>{Object.values(p.answers).filter(v=>v===0).length} / {bank.length}</strong></div>
-        <progress aria-label="Верные ответы" value={Object.values(p.answers).filter(v=>v===0).length} max={bank.length}/>
-
-        <Link to={path('oral')}><Mic size={17}/>{due?'Пора повторить · '+due:'Устный опрос'}</Link>
-        {!!errors && <Link to={path('review')}><RotateCcw size={17}/>Разобрать ошибки · {errors}</Link>}
-        <details className="cr-review"><summary>Как готовиться</summary>
-          <p>Сначала пройди пробный экзамен без подсказок. Открой уроки из разбора ошибок и объясни каждый пример своими словами.</p>
-          <p>После урока закрой конспект и ответь на вопросы. На следующий день начни с устного опроса. Повторяй сложные темы, пока сможешь назвать признак и привести свой пример.</p>
-        </details>
+        <StudyCoach recommendation={recommendation} completed={p.done.length} totalLessons={topics.length} answered={Object.keys(p.answers).length} correct={Object.values(p.answers).filter(v=>v===0).length} totalQuestions={bank.length}>
+          <Link to={path('oral')}><Mic size={17}/>{due?'Карточки к повторению · '+due:'Устный опрос'}</Link>
+          {!!errors && <Link to={path('review')}><RotateCcw size={17}/>Разобрать ошибки · {errors}</Link>}
+          <Link to={path('exam')}><ListChecks size={17}/>Экзамен · 20 вопросов</Link>
+          <Link to={path('ransom')}>Практика: ransomware <ArrowRight size={16}/></Link>
+        </StudyCoach>
       </aside>
     </div>
     <PremiumPanel course="oss"/>
@@ -118,25 +134,36 @@ function Overview({p,save}:Session) {
 function Reader({topic:t,p,save}:Session & {topic:Topic}) {
   const section=sections.find(s=>s.topics.includes(t))!
   const done=p.done.includes(t.id)
+  const lessonIndex=section.topics.indexOf(t)
   const quiz='quiz-'+t.id
-  const following = section.topics[section.topics.indexOf(t)+1]?.id ?? section.id
+  const following = section.topics[lessonIndex+1]?.id ?? section.id
   function finish(last:string) {
     const cards = {...p.cards}
     if (!cards[t.id]) cards[t.id]={due:Date.now()+86400000,level:0}
     save({...p,done:done?p.done:[...p.done,t.id],last,cards})
   }
   return <article className="cr-paper">
+    <div className="oss-reader-meta">
+      <span className="cr-label">{section.label} · Урок {lessonIndex+1} из {section.topics.length}</span>
+      {done && <span className="oss-completed"><CheckCircle2 size={16}/> Пройдено</span>}
+    </div>
     <h1>{t.title}</h1>
-    <p className="cr-label">{section.label}{t.pages && ' · Слайды '+t.pages}</p>
     <p className="cr-intro">{t.intro}</p>
+    {t.pages && <small className="oss-source">Слайды лекции {t.pages}</small>}
+    <h2>Разберись в теме</h2>
     <ol>{t.steps.map(text=><li key={text}>{text}</li>)}</ol>
+    <h2>Разбор на примере</h2>
     <pre>{t.example}</pre>
     {t.id==='tcp' && <Handshake/>}
-    <h2>Ответь вслух</h2>
-    <p>{t.oral}</p>
-    <details className="cr-review"><summary>Сверить с образцом</summary>
-      <p>{t.answer}</p><p lang="en">{t.english}</p>
-    </details>
+    {incidents[t.id] && <IncidentLab topic={t.id}/>}
+    <section className="oss-recall">
+      <div className="oss-recall-label"><Mic size={18}/> Активное повторение</div>
+      <h2>Ответь вслух</h2>
+      <p>{t.oral}</p>
+      <details className="cr-review"><summary>Сверить с образцом</summary>
+        <p>{t.answer}</p><p lang="en">{t.english}</p>
+      </details>
+    </section>
     <div className="cr-actions">
       <Link className="cr-btn" to={path(quiz)} onClick={()=>finish(quiz)}>
         {done?'Проверить себя':'Завершить и проверить себя'} <ArrowRight size={17}/>

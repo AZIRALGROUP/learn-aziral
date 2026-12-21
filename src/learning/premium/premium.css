@@ -12,8 +12,33 @@
   flex-wrap: wrap;
 }
 .premium-offer h2 { margin: 0 0 5px; font-weight: 700; font-size: 24px }
+.premium-offer p { margin: 0 0 10px; color: var(--muted) }
+.premium-benefits {
+  margin: 8px 0 22px;
+  padding: 20px;
+  border: 1px solid #d7e1fa;
+  border-radius: 18px;
+  background: #f7f9ff;
+}
+.premium-numbers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 20px }
+.premium-numbers > div { display: grid; align-content: start; gap: 3px; padding: 4px 8px 10px }
+.premium-numbers > div + div { border-left: 1px solid #d7e1fa }
+.premium-numbers strong { color: var(--blue); font-size: 29px; line-height: 1.2 }
+.premium-numbers span { color: var(--muted); font-size: 13px; line-height: 1.35 }
+.premium-benefits h3 { font-size: 18px; font-weight: 700; margin: 0 0 10px }
+.premium-benefits ul { display: grid; gap: 10px; margin: 0 0 15px; padding: 0; list-style: none }
+.cr .premium-benefits li { display: flex; align-items: flex-start; gap: 10px; font-size: 15px; padding: 0; margin: 0 }
+.cr .premium-benefits li::before { display: none }
+.premium-benefits li svg { color: #12724e; margin-top: 2px }
+.premium-benefits > p:last-child { color: var(--muted); font-size: 14px; margin: 0 }
 .premium-price { font-size: 24px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums }
 .premium-price small { color: var(--muted); font-size: 14px; font-weight: 400 }
+.premium-total { display: flex; align-items: center; gap: 18px }
+.premium-total .premium-price { flex-shrink: 0; font-size: 32px }
+.premium-total p:last-child { color: var(--muted); font-size: 14px }
+.premium-week-goal { padding: 13px 18px; margin: 0 !important; color: var(--muted); font-size: 14px; background: #f5f7fb; border-top: 1px solid #e9e8e4 }
+.premium-week-goal strong { display: block; color: var(--ink); font-size: 13px; margin-bottom: 3px }
+.premium-weeks .cr-section[open] summary .premium-lock { transform: none }
 .premium-checkout {
   padding: 18px;
   background: #edf2ff;
@@ -22,6 +47,7 @@
   color: var(--ink);
 }
 .cr-paper .premium-checkout h2 { margin: 0 0 12px }
+.premium-checkout > .cr-btn + .cr-plain { margin-left: 12px }
 .premium-week { margin-top: 20px }
 .premium-field { display: grid; gap: 8px; margin: 14px 0; font-weight: 600; font-size: 15px }
 .premium-field input {
@@ -46,11 +72,55 @@
 .cr-paper h2 svg { display: inline; vertical-align: middle }
 .premium-order-actions { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 12px }
 .cr .cr-btn:disabled { opacity: .55 }
+.premium-mastery { border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; font-size: 14px }
+.premium-mastery progress { margin-bottom: 15px }
+.premium-mastered { display: flex; align-items: center; gap: 10px; color: #12724e }
+.premium-mastered small { display: block; color: var(--muted); font-size: 12px }
+.premium-mastered strong { margin-left: 8px }
+.premium-next { border-radius: 16px; background: #edf2ff; margin-top: 22px; padding: 20px }
+.cr-paper .premium-next h2 { margin: 4px 0 16px }
+.premium-inline-actions { display: flex; gap: 12px; flex-wrap: wrap; align-items: center }
+.premium-position { color: var(--muted); font-size: 13px }
+.premium-recall { margin-top: 25px; background: #f5f7fb; border: 1px solid #dce2ee; border-radius: 16px; padding: 18px }
+.cr-paper .premium-recall h2 { margin: 0 0 12px }
+.premium-recall label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 8px }
+.premium-recall textarea {
+  resize: vertical;
+  min-height: 108px;
+  width: 100%;
+  background: #fff;
+  border: 1px solid #bbc4d4;
+  border-radius: 10px;
+  color: var(--ink);
+  padding: 10px 12px;
+  font: inherit;
+}
+.premium-recall > small { display: block; margin: 4px 0 16px; color: var(--muted); font-size: 12px }
+.premium-feedback { border: 1px solid #dce2ee; border-radius: 14px; padding: 16px; background: #f5f7fb }
+.premium-feedback-correct { background: #eaf7ef; border-color: #bcdfca }
+.premium-feedback-wrong { background: #fff5ed; border-color: #efcbb0 }
+.premium-feedback > div > p:last-child { margin-bottom: 14px }
+.premium-result { display: flex; gap: 16px; align-items: center; background: #f5f7fb; border-radius: 16px; padding: 20px }
+.premium-score { display: flex; align-items: baseline; justify-content: center; gap: 2px; width: 95px; flex-shrink: 0; color: var(--blue); font-size: 32px; font-weight: 700; border-right: 1px solid #dce2ee; padding-right: 16px }
+.premium-score small { font-size: 14px }
+.cr-paper .premium-result h1 { font-size: clamp(24px, 3.5vw, 34px); margin: 0 0 5px }
+.premium-result p { font-size: 14px; color: var(--muted); margin: 0 }
 @media(max-width:800px) {
   .premium-offer { display: grid }
   .premium-panel { margin-top: 25px }
   .premium-checkout { padding: 14px }
   .premium-order { padding: 12px }
+  .premium-benefits { padding: 14px }
+  .premium-numbers { gap: 4px }
+  .premium-numbers > div { padding: 4px 6px 8px }
+  .premium-numbers strong { font-size: 25px }
+  .premium-numbers span { font-size: 12px }
+  .premium-week-goal { padding: 12px 10px }
+  .premium-total { align-items: flex-start; flex-direction: column; gap: 0 }
+  .premium-total .premium-price { margin-bottom: 4px }
+  .premium-checkout > .cr-btn + .cr-plain { margin: 6px 0 0 }
+  .premium-next, .premium-recall, .premium-result { padding: 14px }
+  .premium-score { flex-basis: 70px; font-size: 26px; padding-right: 10px }
 }
 
 .premium-preserve { white-space: pre-wrap }

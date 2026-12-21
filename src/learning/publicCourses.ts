@@ -21,12 +21,12 @@ export type Course = {
 export const publicCourses = ([
   {
     id:'oss', title:'Безопасность ОС (OSS)',
-    description:'Operating System Security. Защита Ubuntu, уязвимости, вредоносное ПО, сети, экзамен и устный опрос.',
+    description:'Работай как аналитик: распознавай атаки, расследуй инциденты, разбирай сетевые события и защищай Ubuntu.',
     free_lessons:31, duration:'10 недель',
   },
   {
     id:'cryptography', title:'Криптография',
-    description:'Cryptography. Шифры, ключи, хеширование, AES, RSA, цифровые подписи и TLS. Теория, задачи и тесты.',
+    description:'Разгадывай шифры и экспериментируй с алгоритмами. От XOR и Цезаря до AES, RSA, цифровых подписей и TLS.',
     free_lessons:10, duration:'10 недель',
   },
 ] as const).map((course):Course & {id:PublicCourseId,free_lessons:number}=>({
@@ -45,6 +45,6 @@ export function matchingPublicCourses(filters:{category:string,level:string,sear
     (!filters.onlyFree||course.price===0) &&
     (filters.category==='all'||course.category===filters.category) &&
     (filters.level==='all'||course.level===filters.level) &&
-    [course.title,course.description].join(' ').toLocaleLowerCase().includes(search)
+    [course.id,course.title,course.description,course.id==='oss'?'Operating System Security':'Cryptography'].join(' ').toLocaleLowerCase().includes(search)
   )
 }

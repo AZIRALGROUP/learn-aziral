@@ -20,7 +20,9 @@ export function Practice({unit,p,save}:Session & {unit:string}) {
   const correct = run.picks.filter(n=>n===0).length
   const errors = mistakes(p)
   const following = next(p)
-  const nextPath = following === unit ? base : path(following)
+  const examComplete = p.runs.exam?.picks.length === testKeys('exam')!.length
+  const freeComplete = p.done.length === topics.length && !errors.length && examComplete && following === 'exam'
+  const nextPath = freeComplete ? base+'/premium' : following === unit ? base : path(following)
   function answer(n:number) {
     if (feedback || !q) return
     const picks = [...run.picks,n]
@@ -48,14 +50,23 @@ export function Practice({unit,p,save}:Session & {unit:string}) {
     window.scrollTo(0,0)
   }
   if (!q) return <article className="cr-paper">
+    <p className="cr-label">{header} · Итог</p>
     <h1>{run.keys.length ? 'Верно '+correct+' из '+run.keys.length : 'Ошибок нет'}</h1>
-    <p>{header}</p>
+    {!!run.keys.length && <>
+      <div className="oss-scorecard">
+        <div><span>Точность</span><strong>{Math.round(correct/run.keys.length*100)}%</strong></div>
+        <div><span>На повторение</span><strong>{run.keys.length-correct}</strong></div>
+      </div>
+      <progress aria-label="Точность ответов" value={correct} max={run.keys.length}/>
+      <p>{correct === run.keys.length ? 'Отлично. Попробуй теперь объяснить тему своими словами.' :
+        'Посмотри объяснения ниже, затем повтори ошибочные вопросы. Задача - понять ход рассуждения.'}</p>
+    </>}
     <div className="cr-actions">
       {errors.length>0 && (review ?
         <button className="cr-btn" onClick={restart}>Повторить ошибки · {errors.length}</button> :
         <Link className="cr-btn" to={path('review')}>Повторить ошибки · {errors.length}</Link>)}
       {!review && <button className="cr-btn cr-light" onClick={restart}>Пройти заново</button>}
-      <Link className="cr-plain" to={nextPath}>{nextPath===base ? 'К программе' : 'Продолжить курс'} <ArrowRight size={17}/></Link>
+      <Link className="cr-plain" to={nextPath}>{freeComplete ? 'К неделям 3-10' : nextPath===base ? 'К программе' : 'Продолжить курс'} <ArrowRight size={17}/></Link>
     </div>
     {run.keys.map((k,i)=>{
       const item = lookup.get(k)!
@@ -69,7 +80,7 @@ export function Practice({unit,p,save}:Session & {unit:string}) {
     })}
   </article>
   return <article className="cr-paper" aria-live="polite">
-    <div className="cr-between"><strong>{header}</strong><span>{index+1} / {run.keys.length}</span></div>
+    <div className="cr-between"><span className="cr-label">{header}</span><strong>{index+1} / {run.keys.length}</strong></div>
     <progress aria-label="Ответы в попытке" value={run.picks.length} max={run.keys.length}/>
     {exam && <p>Выбери один ответ. Разбор откроется после последнего вопроса.</p>}
     <h1 lang={exam?'en':undefined} className="cr-question">{q.ask}</h1>
@@ -84,7 +95,7 @@ export function Practice({unit,p,save}:Session & {unit:string}) {
         </button>
       })}
     </div>
-    {feedback && <div role="status">
+    {feedback && <div className={'oss-quiz-feedback '+(run.picks[index]===0?'is-right':'is-wrong')} role="status">
       <p><strong>{run.picks[index]===0?'Верно. ':'Верный ответ - '+q.options[0]+'. '}</strong>{q.why}</p>
       <button className="cr-btn" onClick={()=>{setFeedback(false);window.scrollTo(0,0)}}>
         {index+1===run.keys.length?'Результаты':'Дальше'} <ArrowRight size={17}/>
@@ -117,7 +128,7 @@ export function Oral({p,save}:Session) {
     </article>
   }
   return <article className="cr-paper" aria-live="polite">
-    <div className="cr-between"><strong>Устный опрос</strong><span>Осталось {queue.length}</span></div>
+    <div className="cr-between"><span className="cr-label">Устный опрос</span><strong>Осталось {queue.length}</strong></div>
     <h1 className="cr-question">{topic.oral}</h1>
     {!show ? <>
       <p>Ответь вслух за 30 секунд. Назови ключевой признак и приведи пример.</p>

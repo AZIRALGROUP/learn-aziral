@@ -49,3 +49,57 @@
 @container (max-width: 400px) {
   .crypto-lab .cl-bits { grid-template-columns: repeat(4, 1fr); }
 }
+
+.crypto-lab, .crypto-recall {
+  background: #f7f9ff;
+  border: 1px solid #dce4f8;
+  border-radius: 18px;
+  padding: clamp(14px, 3.2vw, 24px);
+  min-width: 0;
+}
+.crypto-lab .cl-alphabet {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(34px, 1fr));
+  gap: 5px;
+}
+.crypto-lab .cl-alphabet div, .crypto-lab .cl-pattern div, .crypto-lab .cl-vigenere button {
+  background: white;
+  border: 1px solid #cdd6ee;
+  border-radius: 8px;
+  display: grid;
+  padding: 6px;
+  text-align: center;
+}
+.crypto-lab .cl-alphabet div[data-collision=true] { border-color: #d38871; background: #fff2ed; }
+.crypto-lab .cl-alphabet div strong, .crypto-lab .cl-pattern div strong { font-size: 18px; }
+.crypto-lab .cl-pattern { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; }
+.crypto-lab .cl-vigenere { display: grid; grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); gap: 6px; }
+.crypto-lab .cl-vigenere button { min-height: 78px; gap: 2px; }
+.crypto-lab .cl-vigenere button[aria-pressed=true] { border-color: #0047ff; box-shadow: 0 0 0 1px #0047ff; background: #edf3ff; }
+.crypto-lab .cl-vigenere strong { font-size: 17px; color: #003ccf; }
+.crypto-lab .cl-vigenere small { color: #5c6069; }
+.crypto-recall { margin: 24px 0; font-size: 15px; }
+.crypto-recall h2 { margin: 7px 0 12px; }
+.crypto-recall .cl-recall-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.crypto-recall .cl-solved { color: #146c4a; display: flex; align-items: center; gap: 5px; font-weight: 600; }
+.crypto-recall .cl-recall-options { display: grid; gap: 8px; }
+.crypto-recall .cl-recall-options button { text-align: left; border: 1px solid #c5cddd; background: white; border-radius: 10px; padding: 11px; min-height: 48px; }
+.crypto-recall .cl-recall-options button[aria-pressed=true] { border-color: #0047ff; box-shadow: 0 0 0 1px #0047ff; color: #0034b9; }
+.crypto-recall .cl-recall-field { display: grid; gap: 6px; font-weight: 600; }
+.crypto-recall input { min-width: 0; width: 100%; color: #15171c; border: 1px solid #b9c2d5; background: white; border-radius: 9px; padding: 12px; min-height: 48px; font-size: 16px; font-weight: 400; }
+.crypto-recall .cl-recall-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin-top: 14px; }
+.crypto-recall .cr-btn:disabled { opacity: .5; }
+.crypto-recall .cl-reveal { font-size: 14px; color: #4b5261; }
+.crypto-recall .cl-recall-feedback, .crypto-recall .cl-recall-hint { margin: 12px 0 0; padding: 12px; background: #e6f6ee; color: #15563e; border: 1px solid #acd6c2; border-radius: 10px; }
+.crypto-recall .cl-recall-feedback p { margin: 4px 0 0; }
+.crypto-recall .cl-recall-incorrect, .crypto-recall .cl-recall-hint { background: #fff6e8; color: #69400e; border-color: #e8d2ac; }
+.crypto-quiz-result { display: grid; gap: 10px; }
+.crypto-quiz-result .cl-score { font-size: 24px; font-weight: 700; color: #003ccf; }
+.crypto-quiz-result p { margin: 0; }
+.crypto-quiz-feedback { background: #f6f8ff; border-left: 3px solid #0047ff; border-radius: 8px; padding: 16px; }
+.crypto-quiz-feedback .cr-btn { margin-top: 8px; }
+@media(max-width: 480px) {
+  .crypto-recall .cl-recall-actions > .cr-btn { width: 100%; }
+  .crypto-recall .cl-recall-actions { justify-content: center; }
+  .crypto-lab .cl-bits { grid-template-columns: repeat(4, 1fr); }
+}

@@ -80,6 +80,7 @@ function CourseCard({ course, index }: { course: Course; index: number }) {
   const cat   = CATS.find(c => c.value === course.category) || CATS[0];
   const lvlCls = LEVEL_COLOR[course.level] || LEVEL_COLOR.beginner;
   const CoverIcon = course.id === "oss" ? ShieldCheck : KeyRound;
+  const isTrial = isPublicCourse(course.id);
 
   return (
     <motion.div
@@ -127,9 +128,9 @@ function CourseCard({ course, index }: { course: Course; index: number }) {
               </span>
             ) : <span />}
             <span className={`px-2.5 py-1 rounded-lg text-xs font-bold backdrop-blur-sm ${
-              course.price === 0 ? "bg-emerald-500 text-white" : "bg-black/60 border border-[#E8E5DF] text-white"
+              isTrial || course.price === 0 ? "bg-white text-[#0b6244]" : "bg-black/60 border border-[#E8E5DF] text-white"
             }`}>
-              {course.price === 0 ? t("courses.free") : `${course.price.toLocaleString()} ₸`}
+              {isTrial ? t("courses.trial_two_weeks") : course.price === 0 ? t("courses.free") : `${course.price.toLocaleString()} ₸`}
             </span>
           </div>
 
@@ -155,9 +156,11 @@ function CourseCard({ course, index }: { course: Course; index: number }) {
 
           <p className="text-[#6B6B6B] text-xs line-clamp-2 mb-3 leading-relaxed">{course.description}</p>
 
-          {isPublicCourse(course.id) ?
-            <span className="text-xs font-semibold text-[#12724e]">{t("courses.trial_two_weeks")}</span> :
-            <StarRating rating={course.avg_rating} />}
+          {isTrial ?
+            <div className="mt-auto flex flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-xl bg-[#F5F3EE] px-3 py-2.5">
+              <span className="text-xs font-medium text-[#505760]">{t("courses.full_course_price", {price: course.price.toLocaleString()})}</span>
+              <span className="flex items-center gap-1 text-xs font-bold text-[#0047FF]">{t("courses.start_learning")}<ArrowRight className="w-3.5 h-3.5" aria-hidden="true"/></span>
+            </div> : <StarRating rating={course.avg_rating} />}
 
           <div className="flex items-center justify-between mt-3 pt-3 border-t border-[#E8E5DF] text-xs text-[#6B6B6B]">
             <div className="flex items-center gap-3">

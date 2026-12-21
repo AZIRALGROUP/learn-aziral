@@ -1,5 +1,6 @@
 import { paidCryptoUnit } from './paidLegacy'
 import { PremiumPanel } from '../premium/PremiumPage'
+import { StudyCoach, StudyTrail } from '../StudyGuide'
 import { oldUnit } from '../legacy'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
@@ -10,6 +11,8 @@ import { base, blocks, guestKey, isUnit, lessons, missed, nextUnit, path, questi
 import type { Lesson } from '../lesson'
 import { CourseProgress, mergeProgress } from './progress'
 import { Lab } from './Lab'
+import { labIds } from './labIds'
+import { Recall } from './Recall'
 import { Quiz } from './Quiz'
 import '../course.css'
 
@@ -39,16 +42,33 @@ function Contents({p}: {p: Progress}) {
   const target = resume ? p.unit : nextUnit(p)
   const mistakes = missed(p).length
   const answered = Object.keys(p.answers).length
+  const currentLesson=lessons.find(l=>l.id===target)
+  const correct=questions.filter(q=>q.correct===p.answers[q.key]).length
+  const milestones=[
+    {label:'Неделя 1',skill:'Понимать ключи, биты и XOR',groups:blocks.slice(0,2)},
+    {label:'Неделя 2',skill:'Шифровать и разгадывать сообщения',groups:blocks.slice(2)},
+  ].map(({label,skill,groups})=>{
+    const items=groups.flatMap(b=>b.lessons)
+    const unfinished=items.find(l=>!p.done.includes(l.id))
+    const quiz=groups.find(b=>b.questions.some(q=>!(q.key in p.answers)))
+    return {label,skill,completed:items.filter(l=>p.done.includes(l.id)).length,total:items.length,href:path(unfinished?.id ?? quiz?.id ?? groups[0].id)}
+  })
+  const recommendation=mistakes ? {title:'Разбери ошибки',description:'Вернись к вопросам с ошибками и попробуй решить их без подсказок.',href:path('review'),action:'Тренировать слабые темы'} :
+    currentLesson ? {title:currentLesson.title,description:'Разбери принцип, проведи эксперимент и попробуй решить задачу самостоятельно.',href:path(currentLesson.id),action:'К следующему уроку'} :
+    target ? {title:'Закрепи пройденную тему',description:'Ответь без конспекта. Объяснения помогут увидеть, что стоит повторить.',href:path(target),action:'Открыть тест'} :
+    {title:'От классики к современной защите',description:'Бесплатные задачи пройдены. Теперь разберись в AES, RSA, цифровых подписях и TLS.',href:base+'/premium',action:'Посмотреть недели 3-10'}
+
   return <div className="cr-overview">
     <section className="cr-top">
       <div>
         <p className="cr-label">10 недель · первые 2 бесплатно</p>
         <h1>Криптография</h1>
-        <p>От первых битов до защищённой связи. Разбирай примеры, меняй параметры и проверяй себя после каждой темы.</p>
+        <p>Шифруй и расшифровывай сообщения, исследуй алгоритмы в браузере, а затем разбирайся, как устроена защищённая связь.</p>
         <Link className="cr-btn" to={target ? path(target) : base+'/premium'}>{!target ? 'К неделям 3-10' : (p.unit || p.done.length || answered) ? 'Продолжить' : 'Начать курс'} <ArrowRight size={18}/></Link>
       </div>
       <Cipher/>
     </section>
+    <StudyTrail course="cryptography" milestones={milestones}/>
     <div className="cr-body">
       <div>
         <div className="cr-tabs">
@@ -72,7 +92,7 @@ function Contents({p}: {p: Progress}) {
               </summary>
               {b.lessons.map(l => <Link className="cr-row" key={l.id} to={path(l.id)}>
                 {p.done.includes(l.id) ? <CircleCheck size={18} aria-label="Пройдено" className="cr-done"/> : <span className="cr-empty"/>}
-                <span>{l.title}</span><ChevronRight size={17}/>
+                <span>{l.title}{labIds.has(l.id) && <small className="cr-lab-tag">Интерактивная лаборатория</small>}</span><ChevronRight size={17}/>
               </Link>)}
               {quiz}
             </details>}
@@ -80,13 +100,10 @@ function Contents({p}: {p: Progress}) {
         })}
       </div>
       <aside>
-        <h2>Бесплатная часть · мой прогресс</h2>
-        <div className="cr-between">Уроки <strong>{p.done.length} / {lessons.length}</strong></div>
-        <progress aria-label="Уроки" value={p.done.length} max={lessons.length}/>
-        <div className="cr-between">Вопросы <strong>{answered} / {questions.length}</strong></div>
-        <progress aria-label="Ответы" value={answered} max={questions.length}/>
-        <p>После каждой темы пройди тест и вернись к вопросам, в которых ошибся.</p>
-        {!!mistakes && <Link to={path('review')}>Повторить ошибки <ArrowRight size={16}/></Link>}
+        <StudyCoach recommendation={recommendation} completed={p.done.length} totalLessons={lessons.length} answered={answered} correct={correct} totalQuestions={questions.length}>
+          {!!mistakes && <Link to={path('review')}>Повторить ошибки <ArrowRight size={16}/></Link>}
+          <Link to={path('caesar')}>Практика шифрования <ArrowRight size={16}/></Link>
+        </StudyCoach>
       </aside>
     </div>
     <PremiumPanel course="cryptography"/>
@@ -100,15 +117,14 @@ function Reader({lesson:l, p, save}: {lesson:Lesson; p:Progress; save:Save}) {
   const done = p.done.includes(l.id)
   const finish = () => { if (!done) save({...p, done:[...p.done,l.id]}) }
   return <article className="cr-paper">
-    <p className="cr-label">{'Неделя ' + l.week} · <span lang="en">{l.term}</span></p>
+    <div className="cr-between"><p className="cr-label">{'Неделя ' + l.week} · <span lang="en">{l.term}</span></p><small>Урок {lessons.indexOf(l) + 1} из {lessons.length}</small></div>
+    <progress aria-label="Пройдено уроков" value={p.done.length} max={lessons.length}/>
     <h1>{l.title}</h1>
     <p className="cr-intro">{l.intro}</p>
     <ol>{l.steps.map(step => <li key={step}>{step}</li>)}</ol>
     <pre>{l.example}</pre>
     <Lab id={l.id}/>
-    <h2>Твой ход</h2>
-    <p>{l.practice}</p>
-    <details className="cr-review"><summary>Показать решение</summary><p>{l.solution}</p></details>
+    <Recall lesson={l}/>
     <h2>Как объяснить на английском</h2>
     <p lang="en">{l.english}</p>
     <div className="cr-actions">

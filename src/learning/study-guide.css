@@ -1,0 +1,58 @@
+.cr-trail { margin: 0 0 32px }
+.cr-trail-heading { display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:12px }
+.cr-trail-heading h2 { margin:0; font-size:21px; letter-spacing:-.02em }
+.cr-trail-heading > span { color:var(--muted); font-size:13px }
+.cr-trail-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px }
+.cr-trail-grid:has(> :last-child:nth-child(3)) { grid-template-columns:repeat(3,minmax(0,1fr)) }
+.cr-milestone { min-width:0; display:flex; flex-direction:column; gap:13px; background:#fff; border:1px solid var(--line); border-radius:15px; padding:15px; transition:border-color .15s, background .15s }
+.cr-milestone:hover { border-color:var(--blue); background:#f5f8ff }
+.cr-milestone-top { display:flex; align-items:center; justify-content:space-between; gap:4px; color:var(--blue); font-size:12px; font-weight:600 }
+.cr-milestone strong { font-size:15px; line-height:1.42; letter-spacing:-.012em; font-weight:650 }
+.cr-milestone-done .cr-milestone-top { color:#12724e }
+.cr-milestone-progress { margin-top:auto; color:var(--muted); font-size:12px }
+.cr-milestone-progress progress { margin:7px 0 0; height:4px }
+.cr-milestone-done progress::-webkit-progress-value { background:#12724e }
+.cr-milestone-done progress::-moz-progress-bar { background:#12724e }
+.cr-milestone-premium { color:#fff; border-color:#17356b; background:#17356b }
+.cr-milestone-premium:hover { background:#214a94; border-color:#214a94 }
+.cr-milestone-premium .cr-milestone-top, .cr-milestone-premium .cr-milestone-progress { color:#d1e4ff }
+.cr-coach { display:grid; gap:16px; min-width:0 }
+.cr-coach-task, .cr-coach-stats { border:1px solid var(--line); background:#fff; padding:19px; border-radius:16px; min-width:0 }
+.cr-coach-task { border-top:3px solid var(--blue) }
+.cr .cr-body aside .cr-coach-label { display:flex; align-items:center; gap:6px; color:var(--blue); font-size:12px; font-weight:650; margin:0 0 8px }
+.cr .cr-body aside .cr-coach h2 { font-size:19px; line-height:1.35; letter-spacing:-.02em; margin:0 0 12px }
+.cr .cr-body aside .cr-coach-task > p:not(.cr-coach-label) { margin:0 0 14px; max-width:none }
+.cr .cr-body aside .cr-coach-task a { display:flex; justify-content:space-between; font-size:14px; line-height:1.35; width:100% }
+.cr-coach-stat, .cr-coach-accuracy { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:13px }
+.cr-coach-stat span { display:flex; gap:6px; align-items:center; color:var(--muted) }
+.cr-coach-stat strong { white-space:nowrap }
+.cr-coach-stats progress { margin:8px 0 17px }
+.cr-coach-accuracy { padding-top:12px; border-top:1px solid var(--line) }
+.cr-coach-accuracy strong { color:#17356b; font-size:14px; text-align:right }
+.cr .cr-body aside .cr-coach-stats p { font-size:11px; margin:6px 0 0 }
+.cr-coach-tools { display:grid; gap:1px }
+.cr .cr-body aside .cr-coach-tools a { justify-content:flex-start; text-align:left; line-height:1.4; font-size:14px; text-decoration:underline; text-underline-offset:3px }
+.cr .cr-body aside .cr-coach-habit { display:flex; gap:7px; align-items:flex-start; max-width:none; color:var(--muted); font-size:12px; margin:0; line-height:1.5 }
+.cr-coach-habit svg { margin-top:2px }
+@media(max-width:950px) { .cr-trail-grid { grid-template-columns:repeat(2,minmax(0,1fr)) } }
+@media(max-width:800px) {
+  .cr-trail { margin-bottom:22px }
+  .cr-trail-heading { align-items:flex-start; flex-direction:column; gap:3px }
+  .cr-trail-grid:has(> :last-child:nth-child(3)) { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .cr-trail-grid:has(> :last-child:nth-child(3)) > :last-child { grid-column:1/-1 }
+  .cr-milestone { padding:12px; gap:9px }
+  .cr-milestone strong { font-size:14px }
+  .cr .cr-body > aside { order:-1; padding:0 }
+  .cr-coach { gap:10px; grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .cr-coach-task, .cr-coach-stats { padding:14px }
+  .cr-coach-tools, .cr .cr-body aside .cr-coach-habit { grid-column:1/-1 }
+}
+@media(max-width:500px) {
+  .cr-coach { grid-template-columns:minmax(0,1fr) }
+  .cr-coach-stats { display:grid; grid-template-columns:minmax(0,1fr) }
+  .cr-coach-stats progress { margin-bottom:12px }
+  .cr-coach-tools { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}
+@media(prefers-reduced-motion:reduce) { .cr-milestone { transition:none } }
+.cr-row .cr-lab-tag { color:#12724e; font-size:11px; font-weight:650; margin-top:2px }
+@media(max-width:500px) { .cr-coach-tools a:last-child:nth-child(odd) { grid-column:1/-1 } }

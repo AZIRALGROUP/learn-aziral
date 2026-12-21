@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { cleanup, render, fireEvent, screen } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
-import { base, blocks, lessons, missed, nextUnit, path, questions, readProgress } from '@/learning/cryptography/course'
+import { base, blocks, guestKey, lessons, missed, nextUnit, path, questions, readProgress } from '@/learning/cryptography/course'
 import CryptographyPage from '@/learning/cryptography/CryptographyPage'
 
 vi.mock('@/app/contexts/AuthContext', () => ({ useAuth: () => ({ user: null, loading: false }) }))
@@ -64,6 +64,30 @@ describe('Public cryptography course', () => {
     cleanup()
     open(path('review'))
     expect(screen.getByText('Ошибок пока нет')).toBeInTheDocument()
+  })
+  it('resumes a quiz with answers merged in a non-sequential order', () => {
+    const q = blocks[0].questions[2]
+    localStorage.setItem(guestKey, JSON.stringify({done:[], answers:{[q.key]:q.correct}}))
+    open(path(blocks[0].id))
+    expect(screen.getByText(questions[0].ask)).toBeInTheDocument()
+    expect(screen.getByRole('progressbar',{name:'Вопросы'})).toHaveAttribute('value','1')
+  })
+  it('checks a typed practice answer, hides the solution until checked, and allows retry', () => {
+    open(path('xor'))
+    const input = screen.getByRole('textbox',{name:'Твой ответ'})
+    const check = screen.getByRole('button',{name:'Проверить ответ'})
+    expect(check).toBeDisabled()
+    expect(screen.queryByText(lessons.find(l => l.id === 'xor')!.solution)).not.toBeInTheDocument()
+    fireEvent.change(input,{target:{value:'0101'}})
+    fireEvent.click(check)
+    expect(screen.getByText(/Пока не получилось/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button',{name:'Подсказка'}))
+    expect(screen.getByText(/Одинаковые биты дают 0/)).toBeInTheDocument()
+    fireEvent.change(input,{target:{value:'1100'}})
+    fireEvent.click(check)
+    expect(screen.getByText('Верно!')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button',{name:'Попробовать снова'}))
+    expect(input).toHaveValue('')
   })
   it('converts O to A in the ASCII lesson', () => {
     open(path('ascii'))

@@ -276,6 +276,8 @@ export const kz = {
     cat_devops: "DevOps & Cloud",
     cat_design: "UI/UX Дизайн",
     trial_two_weeks: "Алғашқы 2 апта тегін",
+    full_course_price: "Толық курс {{price}} ₸",
+    start_learning: "Оқуды бастау",
     cat_security: "Киберқауіпсіздік",
     cat_other: "Басқа",
     level_all: "Барлық деңгейлер",
