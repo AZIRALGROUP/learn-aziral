@@ -1,4 +1,5 @@
 const { randomUUID, randomInt, createHash } = require('node:crypto');
+const createPaidCourses = require('./paidCourses.cjs');
 const parse = value => typeof value === 'string' ? JSON.parse(value) : value;
 const fail = (status,message) => { const e=new Error(message);e.status=status;throw e; };
 const publicQuestions = rows => rows.map(({question,options,type})=>({question,options,type:type||'single'}));
@@ -170,7 +171,7 @@ function prepared(rows) {
     return {...q,options:order.map(i=>q.options[i]),correct:q.correct.map(i=>order.indexOf(i))};
   });
 }
-module.exports=function createLearningStore({db,clock=Date.now}) {
+module.exports=function createLearningStore({db,clock=Date.now,paidContent}) {
   db.exec(`CREATE TABLE IF NOT EXISTS learn_attempts (
     id TEXT PRIMARY KEY,user_id INTEGER NOT NULL REFERENCES users(id),test_id TEXT NOT NULL,title TEXT NOT NULL,snapshot TEXT NOT NULL,answers TEXT NOT NULL,
     question_index INTEGER NOT NULL DEFAULT 0,revision INTEGER NOT NULL DEFAULT 0,result TEXT,created INTEGER NOT NULL,updated INTEGER NOT NULL,origin TEXT NOT NULL);
@@ -187,6 +188,7 @@ module.exports=function createLearningStore({db,clock=Date.now}) {
       revision INTEGER NOT NULL, progress TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS learn_duel_history(user_id INTEGER NOT NULL,duel_id TEXT NOT NULL,title TEXT NOT NULL,opponent TEXT NOT NULL,score INTEGER NOT NULL,correct INTEGER NOT NULL,total INTEGER NOT NULL,finished INTEGER NOT NULL,PRIMARY KEY(user_id,duel_id));
     INSERT OR IGNORE INTO learn_quiz_rewards(user_id,quiz_id,xp) SELECT user_id,quiz_id,MAX(xp_earned) FROM quiz_attempts WHERE xp_earned>0 GROUP BY user_id,quiz_id;`);
+  const paidCourses=createPaidCourses({db,clock,content:paidContent});
   function user(id) {
     const u=db.prepare('SELECT id,name,role,banned,telegram_id FROM users WHERE id=?').get(id);
     if(!u)fail(401,'Войдите в аккаунт сайта');if(u.banned)fail(403,'Аккаунт сайта заблокирован');return u;
@@ -363,7 +365,8 @@ module.exports=function createLearningStore({db,clock=Date.now}) {
     const duels=db.prepare('SELECT duel_id AS id,title,opponent,score,correct,total,finished AS updated FROM learn_duel_history WHERE user_id=? ORDER BY finished DESC LIMIT 20').all(u.id);
     return {stats,active,recent,courses,duels,shared:true,migrationPending};
   }
-  function cryptoProgress(userId,method,input) {
+  function cryptoProgress(u,method,input) {
+    const userId=u.id;
     if (method === 'GET') {
       const row = db.prepare('SELECT revision,progress FROM learn_crypto_progress WHERE user_id=?').get(userId);
       return row
@@ -371,7 +374,8 @@ module.exports=function createLearningStore({db,clock=Date.now}) {
         : {userId,revision:0,progress:{done:[],answers:{}}};
     }
     validateCryptoProgress(input,userId);
-    const {revision,progress} = input;
+    const preserved=paidCourses.preserveLegacyCrypto(u,input);
+    const {revision,progress} = preserved.input;
     const json = JSON.stringify(progress);
     // Both first-save races and later edits use a single conditional statement.
     const result = revision === 0
@@ -380,6 +384,7 @@ module.exports=function createLearningStore({db,clock=Date.now}) {
       : db.prepare('UPDATE learn_crypto_progress SET revision=revision+1,progress=? WHERE user_id=? AND revision=?')
           .run(json,userId,revision);
     if (!result.changes) fail(409,'На другом устройстве уже есть изменения');
+    paidCourses.rememberLegacyCrypto(userId,preserved.seed);
     return {userId,revision:revision+1,progress};
   }
   function ossProgress(userId,method,input) {
@@ -404,8 +409,9 @@ module.exports=function createLearningStore({db,clock=Date.now}) {
   }
   function handle(userId,method,path,input={},trusted=false) {
     const u=user(userId);
+    if (!trusted&&path.startsWith('/paid/'))return paidCourses.handle(u,method,path,input);
     if (!trusted && path==='/cryptography' && (method==='GET' || method==='PUT')) {
-      return cryptoProgress(u.id,method,input);
+      return cryptoProgress(u,method,input);
     }
     if (!trusted && path==='/oss' && (method==='GET' || method==='PUT')) {
       return ossProgress(u.id,method,input);

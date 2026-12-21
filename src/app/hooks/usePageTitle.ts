@@ -24,8 +24,8 @@ const DEFAULT_TITLE = "AZIRAL Learn — Онлайн-курсы";
 const DEFAULT_DESC = "Онлайн-курсы, практика и тесты по разработке от команды AZIRAL. Учитесь у практикующих разработчиков.";
 
 export function isPrivateLearningPath(path: string) {
-  return /^\/(?:instructor|profile|practice|login|register)(?:\/|$)/.test(path)
-    || /^\/courses\/[^/]+\/learn(?:\/|$)/.test(path);
+  return /^\/(?:instructor|profile|practice|login|register|course-payments)(?:\/|$)/.test(path)
+    || /^\/courses\/[^/]+\/(?:learn|premium)(?:\/|$)/.test(path);
 }
 
 interface SEOOptions {

@@ -1,0 +1,56 @@
+.premium-panel {
+  margin-top: 36px;
+  border-top: 1px solid var(--line);
+  padding-top: 22px;
+}
+.premium-offer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 16px;
+  flex-wrap: wrap;
+}
+.premium-offer h2 { margin: 0 0 5px; font-weight: 700; font-size: 24px }
+.premium-price { font-size: 24px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums }
+.premium-price small { color: var(--muted); font-size: 14px; font-weight: 400 }
+.premium-checkout {
+  padding: 18px;
+  background: #edf2ff;
+  border-radius: 14px;
+  margin: 24px 0;
+  color: var(--ink);
+}
+.cr-paper .premium-checkout h2 { margin: 0 0 12px }
+.premium-week { margin-top: 20px }
+.premium-field { display: grid; gap: 8px; margin: 14px 0; font-weight: 600; font-size: 15px }
+.premium-field input {
+  border: 1px solid #c4c9d2;
+  background: white;
+  color: var(--ink);
+  min-height: 48px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 16px;
+  min-width: 0;
+  width: 100%;
+}
+.premium-checkbox { display: flex; gap: 12px; align-items: flex-start; margin: 14px 0; font-size: 15px }
+.premium-checkbox input { flex: 0 0 auto; width: 18px; height: 18px; accent-color: var(--blue); margin-top: 4px }
+.premium-orders { display: grid; gap: 16px }
+.premium-order { padding: 16px; border-radius: 12px; border: 1px solid var(--line); overflow-wrap: anywhere }
+.cr-paper .premium-order h2 { margin: 0; font-size: 18px }
+.cr-paper .premium-order p { margin: 10px 0 }
+.premium-status { font-weight: 600; color: var(--blue) }
+.premium-order small { display: block; color: var(--muted) }
+.cr-paper h2 svg { display: inline; vertical-align: middle }
+.premium-order-actions { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 12px }
+.cr .cr-btn:disabled { opacity: .55 }
+@media(max-width:800px) {
+  .premium-offer { display: grid }
+  .premium-panel { margin-top: 25px }
+  .premium-checkout { padding: 14px }
+  .premium-order { padding: 12px }
+}
+
+.premium-preserve { white-space: pre-wrap }

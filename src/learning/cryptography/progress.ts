@@ -1,3 +1,4 @@
+import { archivePaidCrypto } from './paidLegacy'
 import { archiveCases, oldCases } from '../legacy'
 import { guestKey, questions, readProgress, sanitize, type Progress } from './course'
 
@@ -37,7 +38,7 @@ async function request(userId: number, payload?: Snapshot): Promise<Snapshot> {
   if (data.userId !== userId) throw new Error('403')
   if (!Number.isSafeInteger(data.revision) || data.revision < 0 ||
       !Array.isArray(data.progress?.done) || !data.progress.answers) throw new Error('invalid')
-  try { archiveCases('aziral:crypto:v1:' + userId, data.progress) } catch { /* Storage may be disabled. */ }
+  try { archiveCases('aziral:crypto:v1:' + userId, data.progress); archivePaidCrypto('aziral:crypto:v1:' + userId,data.progress) } catch { /* Storage may be disabled. */ }
   const legacy = {
     done: data.progress.done.filter(id => oldCases.includes(id)),
     answers: Object.fromEntries(Object.entries(data.progress.answers).filter(([key]) => key.startsWith('oss-'))),
@@ -56,7 +57,7 @@ export class CourseProgress {
   constructor(userId?: number) {
     this.userId = userId
     this.key = userId ? 'aziral:crypto:v1:' + userId : guestKey
-    try { archiveCases(this.key, JSON.parse(localStorage.getItem(this.key) || '{}')) } catch { /* Unavailable cache. */ }
+    try { const previous = JSON.parse(localStorage.getItem(this.key) || '{}'); archiveCases(this.key,previous); archivePaidCrypto(this.key,previous) } catch { /* Unavailable cache. */ }
     this.state = {progress:readProgress(this.key), phase:userId ? 'loading' : 'guest', temporary:false, refresh:0}
     if (userId) {
       try {

@@ -275,6 +275,7 @@ export const ru = {
     cat_mobile: "Мобильная разработка",
     cat_devops: "DevOps & Cloud",
     cat_design: "UI/UX Дизайн",
+    trial_two_weeks: "2 недели бесплатно",
     cat_security: "Кибербезопасность",
     cat_other: "Другое",
     level_all: "Все уровни",

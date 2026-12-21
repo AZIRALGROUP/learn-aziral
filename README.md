@@ -55,6 +55,30 @@ before publishing the frontend, and preserve that file in subsequent API
 rebuilds. The contract test in `telegram/test/oss-progress.test.mjs` covers
 the accepted IDs and question counts.
 
+## Premium weeks and Halyk invoices
+
+Both built-in courses have free weeks 1-2 and an individually purchased
+curriculum for weeks 3-10 (1990 KZT per course). Titles and lesson counts live in
+`src/learning/premium/preview.ts`. The actual premium texts, tests and solutions
+are private server files `telegram/course-content/oss.json` and
+`telegram/course-content/cryptography.json`. Keep them outside Git and the
+public frontend build. The repository is public; previous published material
+cannot be made private retroactively.
+
+Publish `telegram/learnLearningStore.cjs`, `telegram/paidCourses.cjs` and the
+private `course-content/` directory into the shared API's `server/routes/`
+before publishing the frontend. Preserve the private content directory in
+future API builds. Use the production database and verified backup of the
+private content. Paid progress and order APIs require an authenticated account.
+Each confirmed bank reference can grant access once.
+
+Sales default to disabled. After the business's Halyk QR application has been
+approved and invoices have been verified in Onlinebank, an administrator can
+enable requests at `/course-payments`. The administrator sends each invoice
+through Onlinebank, checks the bank's actual receipt and confirms the unique
+payment reference. The site does not automatically charge a card, send an
+invoice to the bank or verify transactions with a bank API.
+
 ## Frontend development
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.

@@ -1,3 +1,4 @@
+import { PremiumPanel } from '../premium/PremiumPage'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, ChevronDown, ChevronRight, ListChecks, Mic, RotateCcw, Search } from 'lucide-react'
@@ -48,7 +49,7 @@ function Overview({p,save}:Session) {
     <div className="cr-top">
       <div>
         <h1>Безопасность ОС</h1>
-        <p>Две недели OSS. Разберись, как защитить Ubuntu, распознать угрозу и объяснить своё решение на английском.</p>
+        <p>10 недель OSS. Начни с двух бесплатных недель, разберись в угрозах и учись защищать Ubuntu.</p>
         <div className="oss-links">
           <Link className="cr-btn" to={path(target)}>{start?'Продолжить':'Начать курс'} <ArrowRight size={18}/></Link>
           <Link className="cr-plain" to={path('exam')}>{exam?.picks.length===20?'Разбор экзамена':exam?'Продолжить экзамен':'Пробный экзамен'} · 20</Link>
@@ -96,7 +97,7 @@ function Overview({p,save}:Session) {
         {tests && <Link className="cr-row cr-test" to={path('exam')}><ListChecks size={19}/><span>Пробный экзамен<small>20 вопросов на английском · разбор в конце</small></span><ChevronRight size={17}/></Link>}
       </div>
       <aside>
-        <h2>Мой прогресс</h2>
+        <h2>Бесплатная часть · мой прогресс</h2>
         <div className="cr-between">Уроки и разборы <strong>{p.done.length} / {topics.length}</strong></div>
         <progress aria-label="Уроки и разборы" value={p.done.length} max={topics.length}/>
         <div className="cr-between">Верные ответы <strong>{Object.values(p.answers).filter(v=>v===0).length} / {bank.length}</strong></div>
@@ -110,6 +111,7 @@ function Overview({p,save}:Session) {
         </details>
       </aside>
     </div>
+    <PremiumPanel course="oss"/>
   </div>
 }
 

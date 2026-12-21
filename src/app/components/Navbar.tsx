@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
   GraduationCap, User, LogOut, ChevronDown, BookOpen,
-  Menu, X, ClipboardList, ExternalLink,
+  Menu, X, ClipboardList, ExternalLink, CreditCard,
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { LanguageSwitcher } from "./LanguageSwitcher";
@@ -57,6 +57,7 @@ export function Navbar() {
     { label: "Каталог",         href: "/",          icon: BookOpen,       desc: "Курсы и обучение" },
     { label: "Создание тестов", href: "/study",     icon: ClipboardList,  desc: "Все доступные тесты" },
     { label: "Инструкторам",    href: "/instructor", icon: GraduationCap,  desc: "Создавайте курсы и тесты" },
+    ...(user?.role === "admin" ? [{label:"Оплата курсов",href:"/course-payments",icon:CreditCard,desc:"Заявки и подтверждение платежей"}] : []),
   ];
 
   const isActive = (href: string) =>

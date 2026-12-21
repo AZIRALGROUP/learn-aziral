@@ -1,3 +1,5 @@
+import { paidCryptoUnit } from './paidLegacy'
+import { PremiumPanel } from '../premium/PremiumPage'
 import { oldUnit } from '../legacy'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
@@ -40,10 +42,10 @@ function Contents({p}: {p: Progress}) {
   return <div className="cr-overview">
     <section className="cr-top">
       <div>
-        <p className="cr-label">Открытый курс · 10 недель</p>
+        <p className="cr-label">10 недель · первые 2 бесплатно</p>
         <h1>Криптография</h1>
         <p>От первых битов до защищённой связи. Разбирай примеры, меняй параметры и проверяй себя после каждой темы.</p>
-        <Link className="cr-btn" to={path(target || lessons[0].id)}>{!target ? 'Повторить курс' : (p.unit || p.done.length || answered) ? 'Продолжить' : 'Начать курс'} <ArrowRight size={18}/></Link>
+        <Link className="cr-btn" to={target ? path(target) : base+'/premium'}>{!target ? 'К неделям 3-10' : (p.unit || p.done.length || answered) ? 'Продолжить' : 'Начать курс'} <ArrowRight size={18}/></Link>
       </div>
       <Cipher/>
     </section>
@@ -78,7 +80,7 @@ function Contents({p}: {p: Progress}) {
         })}
       </div>
       <aside>
-        <h2>Мой прогресс</h2>
+        <h2>Бесплатная часть · мой прогресс</h2>
         <div className="cr-between">Уроки <strong>{p.done.length} / {lessons.length}</strong></div>
         <progress aria-label="Уроки" value={p.done.length} max={lessons.length}/>
         <div className="cr-between">Вопросы <strong>{answered} / {questions.length}</strong></div>
@@ -87,6 +89,7 @@ function Contents({p}: {p: Progress}) {
         {!!mistakes && <Link to={path('review')}>Повторить ошибки <ArrowRight size={16}/></Link>}
       </aside>
     </div>
+    <PremiumPanel course="cryptography"/>
   </div>
 }
 
@@ -134,7 +137,7 @@ function Course({userId}:{userId?:number}) {
   const lesson = lessons.find(l => l.id === unit)
   const block = blocks.find(b => b.id === unit)
   const title = lesson?.title || block?.title || (unit === 'review' ? 'Повторение ошибок' : 'Криптография')
-  usePageTitle(title, {description:lesson?.intro || 'Открытый курс криптографии с практикой, примерами на Python и тестами по каждой теме.'})
+  usePageTitle(title, {description:lesson?.intro || 'Курс криптографии с практикой, примерами на Python и тестами по каждой теме.'})
   useEffect(() => {
     if (!userId) return
     const pull = () => {
@@ -160,6 +163,8 @@ function Course({userId}:{userId?:number}) {
   }, [unit, store, loading])
   if (loading) return <main className="cr" role="status">Загружаем прогресс…</main>
   if (oldUnit(unit)) return <Navigate to={'/courses/oss/' + unit} replace/>
+  const paidUnit=paidCryptoUnit(unit)
+  if (paidUnit) return <Navigate to={base+'/premium/'+paidUnit} replace/>
   if (unit && !lesson && !block && unit !== 'review') return <Navigate to={base} replace/>
   return <main className="cr" lang="ru">
     <div className={'cr-sync' + (unit ? ' cr-sync-narrow' : '')}>

@@ -155,7 +155,9 @@ function CourseCard({ course, index }: { course: Course; index: number }) {
 
           <p className="text-[#6B6B6B] text-xs line-clamp-2 mb-3 leading-relaxed">{course.description}</p>
 
-          <StarRating rating={course.avg_rating} />
+          {isPublicCourse(course.id) ?
+            <span className="text-xs font-semibold text-[#12724e]">{t("courses.trial_two_weeks")}</span> :
+            <StarRating rating={course.avg_rating} />}
 
           <div className="flex items-center justify-between mt-3 pt-3 border-t border-[#E8E5DF] text-xs text-[#6B6B6B]">
             <div className="flex items-center gap-3">
@@ -228,8 +230,8 @@ export function CoursesPage() {
 
   /* ── Derived ── */
   const allCourses = useMemo(()=>[
-    ...matchingPublicCourses({category,level,search}),...apiCourses,
-  ],[apiCourses,category,level,search]);
+    ...matchingPublicCourses({category,level,search,onlyFree}),...apiCourses,
+  ],[apiCourses,category,level,search,onlyFree]);
   const courses = useMemo(() => {
     const d = [...allCourses];
     if (sort === "popular")    d.sort((a, b) => (b.students_count ?? 0) - (a.students_count ?? 0));

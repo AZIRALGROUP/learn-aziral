@@ -42,7 +42,7 @@ export function ProfilePage() {
 
   const [myCourses, setMyCourses] = useState<any[]>([]);
   const [openProgress, setOpenProgress] = useState<{
-    userId:number; counts:Partial<Record<PublicCourseId,number>>
+    userId:number; counts:Partial<Record<PublicCourseId,number>>; full:Partial<Record<PublicCourseId,boolean>>
   }>();
   const availableCourses = [
     ...publicCourses.map(course=>({
@@ -50,6 +50,7 @@ export function ProfilePage() {
       total_lessons:course.lessons_count,
       completed_lessons:openProgress && openProgress.userId===user?.id ? openProgress.counts[course.id] ?? null : null,
       payment_status:'free',
+      full_access:openProgress?.userId===user?.id && openProgress?.full[course.id],
     })),
     ...myCourses,
   ];
@@ -212,13 +213,28 @@ export function ProfilePage() {
           if (data.userId!==accountId || !Array.isArray(data.progress?.done)) return null;
           const done=new Set(data.progress.done.filter((id:unknown)=>typeof id==='string' &&
             (course.id!=='cryptography'||!id.startsWith('oss-'))));
-          return [course.id,Math.min(done.size,course.lessons_count)] as const;
+          let full=false;
+          const paid=await fetch('/api/learning/paid/'+course.id+'/progress',{
+            credentials:'include',cache:'no-store',signal:controller.signal,
+          }).catch(()=>null);
+          if (paid?.ok) {
+            const premium=await paid.json();
+            if (premium.userId===accountId && Array.isArray(premium.progress?.done)) {
+              full=true;
+              for (const id of premium.progress.done) if (typeof id==='string') done.add(id);
+            }
+          }
+          return [course.id,Math.min(done.size,course.lessons_count),full] as const;
         } catch { return null; }
       }));
       if (!controller.signal.aborted) {
         const counts:Partial<Record<PublicCourseId,number>>={};
-        for (const result of results) if (result) counts[result[0]]=result[1];
-        setOpenProgress({userId:accountId!,counts});
+        const full:Partial<Record<PublicCourseId,boolean>>={};
+        for (const result of results) if (result) {
+          counts[result[0]]=result[1];
+          full[result[0]]=result[2];
+        }
+        setOpenProgress({userId:accountId!,counts,full});
       }
     }
     void loadProgress();
@@ -633,7 +649,7 @@ export function ProfilePage() {
                     <div className="text-xs text-[#8A8A8A]">
                       {course.payment_status === 'pending' && <span className="text-yellow-500">⏳ Ожидает оплаты</span>}
                       {course.payment_status !== 'pending' && isComplete && <span className="text-green-400 flex items-center gap-1"><CheckCircle2 className="w-3.5 h-3.5" /> Завершён</span>}
-                      {open ? <span>Открытый курс</span> : course.payment_status !== 'pending' && !isComplete && course.total_lessons > 0 && <span>Продолжайте учиться!</span>}
+                      {open ? <span>{course.full_access ? "Полный доступ" : "2 недели бесплатно"}</span> : course.payment_status !== 'pending' && !isComplete && course.total_lessons > 0 && <span>Продолжайте учиться!</span>}
                     </div>
                     {course.total_lessons > 0 && course.payment_status !== 'pending' ? (
                       <Link to={open ? `/courses/${course.id}` : `/courses/${course.id}/learn${course.next_lesson_id ? `/${course.next_lesson_id}` : ''}`}

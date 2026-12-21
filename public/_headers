@@ -23,3 +23,10 @@
   X-Robots-Tag: noindex, nofollow
 /courses/:course/learn/*
   X-Robots-Tag: noindex, nofollow
+
+/courses/:course/premium
+  X-Robots-Tag: noindex, nofollow
+/courses/:course/premium/*
+  X-Robots-Tag: noindex, nofollow
+/course-payments
+  X-Robots-Tag: noindex, nofollow
