@@ -7,21 +7,11 @@ import {
   BookOpen, Clock, Users, Search, GraduationCap, Zap,
   Star, TrendingUp, X, Play, Code2, Smartphone, Server,
   Palette, Gamepad2, Sparkles, CheckCircle2, ArrowRight,
-  Gift, SlidersHorizontal, ChevronRight, BarChart3, Loader2,
+  Gift, SlidersHorizontal, ChevronRight, BarChart3, Loader2, ShieldCheck, KeyRound,
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { useTranslation } from "react-i18next";
-
-/* ─────────────────────────────────────────────────────────
-   Types
-───────────────────────────────────────────────────────── */
-type Course = {
-  id: number; title: string; description: string; price: number;
-  category: string; level: string; duration: string | null;
-  instructor_name: string; students_count: number;
-  lessons_count: number; image: string | null; enrolled: number;
-  avg_rating: number | null; rating_count: number;
-};
+import { isPublicCourse, matchingPublicCourses, type Course } from "../../learning/publicCourses";
 
 /* ─────────────────────────────────────────────────────────
    Constants
@@ -32,6 +22,7 @@ const CATS = [
   { value: "mobile", icon: Smartphone, grad: "from-emerald-500 to-green-500", bg: "bg-emerald-500/10", border: "border-emerald-500/30",text: "text-emerald-600", emoji: "📱" },
   { value: "devops", icon: Server,     grad: "from-orange-500 to-amber-500",  bg: "bg-orange-500/10",  border: "border-orange-500/30", text: "text-orange-500",  emoji: "⚙️" },
   { value: "design", icon: Palette,    grad: "from-pink-500 to-rose-500",     bg: "bg-pink-500/10",    border: "border-pink-500/30",   text: "text-pink-500",    emoji: "🎨" },
+  { value: "security", icon: ShieldCheck, grad: "from-blue-600 to-indigo-600", bg: "bg-blue-500/10", border: "border-blue-500/30", text: "text-[#0047FF]", emoji: "🛡️" },
   { value: "other",  icon: Gamepad2,   grad: "from-yellow-500 to-amber-500",  bg: "bg-yellow-500/10",  border: "border-yellow-500/30", text: "text-yellow-600",  emoji: "🎮" },
 ];
 
@@ -88,6 +79,7 @@ function CourseCard({ course, index }: { course: Course; index: number }) {
   const { t } = useTranslation();
   const cat   = CATS.find(c => c.value === course.category) || CATS[0];
   const lvlCls = LEVEL_COLOR[course.level] || LEVEL_COLOR.beginner;
+  const CoverIcon = course.id === "oss" ? ShieldCheck : KeyRound;
 
   return (
     <motion.div
@@ -104,7 +96,11 @@ function CourseCard({ course, index }: { course: Course; index: number }) {
         {/* Thumbnail */}
         <div className="relative overflow-hidden shrink-0" style={{ paddingBottom: "56.25%" }}>
           <div className="absolute inset-0">
-            {course.image ? (
+            {isPublicCourse(course.id) ? (
+              <div className={`w-full h-full flex items-center justify-center ${course.id === "oss" ? "bg-[#0038CC]" : "bg-[#192F59]"}`}>
+                <CoverIcon className="w-20 h-20 text-white" strokeWidth={1.4} aria-hidden="true"/>
+              </div>
+            ) : course.image ? (
               <img src={course.image} alt={course.title} loading="lazy"
                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
             ) : (
@@ -138,10 +134,10 @@ function CourseCard({ course, index }: { course: Course; index: number }) {
           </div>
 
           {/* Student count */}
-          <div className="absolute bottom-3 left-3 flex items-center gap-1.5 text-white/90 text-xs font-medium">
+          {course.students_count !== null && <div className="absolute bottom-3 left-3 flex items-center gap-1.5 text-white/90 text-xs font-medium">
             <Users className="w-3 h-3" />
             <span>{course.students_count > 999 ? `${(course.students_count/1000).toFixed(1)}K` : course.students_count}</span>
-          </div>
+          </div>}
         </div>
 
         {/* Body */}
@@ -215,7 +211,8 @@ export function CoursesPage() {
   const [sticky, setSticky] = useState(false);
 
   // Data
-  const [allCourses, setAllCourses]     = useState<Course[]>([]);
+  const [apiCourses, setApiCourses]     = useState<Course[]>([]);
+  const requestId = useRef(0);
   const [platformStats, setPlatformStats] = useState({ total: 0, free: 0, students: 0 });
   const [loading, setLoading]           = useState(true);
   const [fetching, setFetching]         = useState(false); // subtle re-fetch indicator
@@ -227,21 +224,28 @@ export function CoursesPage() {
   const [onlyFree, setOnlyFree]   = useState(false);
   const [search, setSearch]       = useState("");
   const [searchInput, setSearchInput] = useState("");
-  const [sort, setSort]           = useState("popular");
+  const [sort, setSort]           = useState("new");
 
   /* ── Derived ── */
+  const allCourses = useMemo(()=>[
+    ...matchingPublicCourses({category,level,search}),...apiCourses,
+  ],[apiCourses,category,level,search]);
   const courses = useMemo(() => {
     const d = [...allCourses];
-    if (sort === "popular")    d.sort((a, b) => b.students_count - a.students_count);
+    if (sort === "popular")    d.sort((a, b) => (b.students_count ?? 0) - (a.students_count ?? 0));
     if (sort === "price_asc")  d.sort((a, b) => a.price - b.price);
     if (sort === "price_desc") d.sort((a, b) => b.price - a.price);
     if (sort === "rating")     d.sort((a, b) => (b.avg_rating || 0) - (a.avg_rating || 0));
-    if (sort === "new")        d.sort((a, b) => b.id - a.id);
+    if (sort === "new")        d.sort((a, b) => {
+      if (isPublicCourse(a.id)) return isPublicCourse(b.id) ? 0 : -1;
+      if (isPublicCourse(b.id)) return 1;
+      return b.id - a.id;
+    });
     return d;
   }, [allCourses, sort]);
 
   const trending = useMemo(() =>
-    [...allCourses].sort((a, b) => b.students_count - a.students_count).slice(0, 5)
+    [...allCourses].filter(c => !isPublicCourse(c.id)).sort((a, b) => (b.students_count ?? 0) - (a.students_count ?? 0)).slice(0, 5)
   , [allCourses]);
 
   // Count of courses per category in current result
@@ -250,7 +254,7 @@ export function CoursesPage() {
   , [allCourses]);
 
   const isDefault  = !search && category === "all" && level === "all" && !onlyFree;
-  const hasFilters = !!(search || category !== "all" || level !== "all" || onlyFree || sort !== "popular");
+  const hasFilters = !!(search || category !== "all" || level !== "all" || onlyFree || sort !== "new");
 
   const LEVELS = [
     { value: "all",          label: t("courses.level_all") },
@@ -281,7 +285,7 @@ export function CoursesPage() {
     setPlatformStats({
       total:    data.length,
       free:     data.filter(c => c.price === 0).length,
-      students: data.reduce((s, c) => s + c.students_count, 0),
+      students: data.reduce((s, c) => s + (c.students_count ?? 0), 0),
     });
   };
 
@@ -293,6 +297,7 @@ export function CoursesPage() {
 
   /* ── Fetch filtered courses ── */
   const fetchCourses = useCallback(async (isFirst = false) => {
+    const id=++requestId.current;
     isFirst ? setLoading(true) : setFetching(true);
     setError("");
     try {
@@ -306,12 +311,20 @@ export function CoursesPage() {
       });
       if (!r.ok) throw new Error();
       const data: Course[] = await r.json();
-      setAllCourses(data);
-      if (isFirst) updateStats(data);
+      if (id!==requestId.current) return;
+      setApiCourses(data);
+      if (category==="all" && level==="all" && !onlyFree && !search) {
+        updateStats([...matchingPublicCourses({category,level,search}),...data]);
+      }
     } catch {
+      if (id!==requestId.current) return;
+      setApiCourses([]);
       setError(t("courses.error_loading"));
     } finally {
-      isFirst ? setLoading(false) : setFetching(false);
+      if (id===requestId.current) {
+        setLoading(false);
+        setFetching(false);
+      }
     }
   }, [category, level, onlyFree, search, t]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -361,7 +374,7 @@ export function CoursesPage() {
 
   const clearFilters = () => {
     setSearchInput(""); setSearch(""); setCategory("all");
-    setLevel("all"); setOnlyFree(false); setSort("popular");
+    setLevel("all"); setOnlyFree(false); setSort("new");
   };
 
   /* ── Active filter tags ── */
@@ -476,14 +489,6 @@ export function CoursesPage() {
               {t("courses.hero_subtitle")}
             </p>
 
-            <div className="flex flex-wrap gap-x-6 mb-4 justify-center">
-              <Link to="/cryptography" className="inline-flex min-h-11 items-center gap-2 text-[#0047FF] font-medium hover:underline ">
-                Криптография с нуля <ArrowRight size={17} aria-hidden="true" />
-              </Link>
-              <Link to="/oss" className="inline-flex min-h-11 items-center gap-2 text-[#0047FF] font-medium hover:underline ">
-                Безопасность ОС (OSS) <ArrowRight size={17} aria-hidden="true" />
-              </Link>
-            </div>
             {/* Search */}
             <div className="relative max-w-2xl mx-auto group">
               <div className="absolute -inset-px bg-[#0047FF]/10 rounded-2xl opacity-0 group-focus-within:opacity-100 transition-opacity duration-300 pointer-events-none" />
@@ -673,7 +678,7 @@ export function CoursesPage() {
                           <StarRating rating={course.avg_rating} size="xs" />
                           <span className="flex items-center gap-1 text-[#8A8A8A] text-xs">
                             <Users className="w-2.5 h-2.5" />
-                            {course.students_count > 999 ? `${(course.students_count/1000).toFixed(1)}K` : course.students_count}
+                            {(course.students_count ?? 0) > 999 ? `${((course.students_count ?? 0)/1000).toFixed(1)}K` : course.students_count}
                           </span>
                         </div>
                       </div>
@@ -810,11 +815,17 @@ export function CoursesPage() {
         )}
 
         {/* ── COURSE GRID ── */}
+        {!loading && error && courses.length>0 && (
+          <div role="alert" className="mb-4 flex flex-wrap items-center gap-3 text-sm text-[#6B6B6B]">
+            <span>{error}</span>
+            <button onClick={()=>fetchCourses(false)} className="text-[#0047FF] underline">{t("courses.retry")}</button>
+          </div>
+        )}
         {loading ? (
           <div className="grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
             {[...Array(8)].map((_, i) => <SkeletonCard key={i} />)}
           </div>
-        ) : error ? (
+        ) : error && courses.length===0 ? (
           <div className="text-center py-24">
             <div className="text-5xl mb-4">⚠️</div>
             <p className="text-red-400 mb-4">{error}</p>

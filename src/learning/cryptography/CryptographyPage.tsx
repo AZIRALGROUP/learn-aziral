@@ -83,7 +83,7 @@ function Contents({p}: {p: Progress}) {
         <progress aria-label="Уроки" value={p.done.length} max={lessons.length}/>
         <div className="cr-between">Вопросы <strong>{answered} / {questions.length}</strong></div>
         <progress aria-label="Ответы" value={answered} max={questions.length}/>
-        <p>В общий счёт входят и уроки по безопасности ОС.</p>
+        <p>После каждой темы пройди тест и вернись к вопросам, в которых ошибся.</p>
         {!!mistakes && <Link to={path('review')}>Повторить ошибки <ArrowRight size={16}/></Link>}
       </aside>
     </div>
@@ -159,7 +159,7 @@ function Course({userId}:{userId?:number}) {
     if (!loading && unit && isUnit(unit)) store.save({...store.get().progress, unit})
   }, [unit, store, loading])
   if (loading) return <main className="cr" role="status">Загружаем прогресс…</main>
-  if (oldUnit(unit)) return <Navigate to={'/oss/' + unit} replace/>
+  if (oldUnit(unit)) return <Navigate to={'/courses/oss/' + unit} replace/>
   if (unit && !lesson && !block && unit !== 'review') return <Navigate to={base} replace/>
   return <main className="cr" lang="ru">
     <div className={'cr-sync' + (unit ? ' cr-sync-narrow' : '')}>

@@ -27,7 +27,7 @@ Local release checks: `node --test scripts/*.test.mjs`, `npm test`,
 
 ## Cryptography progress
 
-The public course at `/cryptography` keeps guests' progress in the browser.
+The public course at `/courses/cryptography` keeps guests' progress in the browser.
 Signed-in learners sync completed lessons, answer choices and the current unit
 through GET and PUT at `/api/learning/cryptography`. The first load merges legacy
 account data. Guest imports require an explicit click. The authenticated user
@@ -41,7 +41,7 @@ in `telegram/test/cryptography.test.mjs` checks all current course IDs.
 
 ## OS Security progress
 
-The standalone course at `/oss` keeps guest progress in the browser. Signed-in
+The standalone course at `/courses/oss` keeps guest progress in the browser. Signed-in
 learners sync lessons, answers, review card schedules, quiz attempts (including
 question order and partial answers) and the current unit through GET and PUT
 at `/api/learning/oss`. The API stores a separate revisioned

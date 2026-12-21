@@ -19,7 +19,8 @@ export const sections = [
   {id:'test-network', name:'Сетевые ситуации', label:'Практика', topics:cases.slice(3)},
 ]
 export const topics = sections.flatMap(s => s.topics)
-export const path = (unit: string) => '/oss/' + unit
+export const base = '/courses/oss'
+export const path = (unit: string) => base + '/' + unit
 export const lessonById = new Map(topics.map(t => [t.id,t]))
 export const bank = [
   ...topics.flatMap(t => t.questions.map(([ask,right,a,b,why],i) =>

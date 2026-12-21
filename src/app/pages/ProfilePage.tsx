@@ -1,3 +1,4 @@
+import { publicCourses, isPublicCourse, type PublicCourseId } from '../../learning/publicCourses';
 import { SharedLearningPanel } from '../../learning/SharedLearning';
 import { useState, useEffect, useRef } from "react";
 import { usePageTitle } from "../hooks/usePageTitle";
@@ -40,6 +41,18 @@ export function ProfilePage() {
   const [tab, setTab] = useState<"notifications" | "settings" | "courses" | "tests" | "progress">(new URLSearchParams(window.location.search).get("tab")==="progress"?"progress":"tests");
 
   const [myCourses, setMyCourses] = useState<any[]>([]);
+  const [openProgress, setOpenProgress] = useState<{
+    userId:number; counts:Partial<Record<PublicCourseId,number>>
+  }>();
+  const availableCourses = [
+    ...publicCourses.map(course=>({
+      ...course,
+      total_lessons:course.lessons_count,
+      completed_lessons:openProgress && openProgress.userId===user?.id ? openProgress.counts[course.id] ?? null : null,
+      payment_status:'free',
+    })),
+    ...myCourses,
+  ];
   const [userXp, setUserXp] = useState(0);
   const [instructorApp, setInstructorApp] = useState<any>(null);
 
@@ -184,6 +197,35 @@ export function ProfilePage() {
     }).catch(() => {}).finally(() => setLoading(false));
   }, [user]);
 
+  const accountId=user?.id;
+  useEffect(()=>{
+    if (!accountId) return;
+    const controller=new AbortController();
+    async function loadProgress() {
+      const results=await Promise.all(publicCourses.map(async course=>{
+        try {
+          const response=await fetch('/api/learning/'+course.id,{
+            credentials:'include',cache:'no-store',signal:controller.signal,
+          });
+          if (!response.ok) return null;
+          const data=await response.json();
+          if (data.userId!==accountId || !Array.isArray(data.progress?.done)) return null;
+          const done=new Set(data.progress.done.filter((id:unknown)=>typeof id==='string' &&
+            (course.id!=='cryptography'||!id.startsWith('oss-'))));
+          return [course.id,Math.min(done.size,course.lessons_count)] as const;
+        } catch { return null; }
+      }));
+      if (!controller.signal.aborted) {
+        const counts:Partial<Record<PublicCourseId,number>>={};
+        for (const result of results) if (result) counts[result[0]]=result[1];
+        setOpenProgress({userId:accountId!,counts});
+      }
+    }
+    void loadProgress();
+    window.addEventListener('focus',loadProgress);
+    return ()=>{controller.abort();window.removeEventListener('focus',loadProgress)};
+  },[accountId,tab]);
+
   const markRead = async (id: number) => {
     await fetch(`/api/profile/notifications/${id}/read`, { method: "PATCH", credentials: 'include' });
     setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: 1 } : n));
@@ -274,8 +316,8 @@ export function ProfilePage() {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8">
           {[
             { label: "Тестов",   value: myTests.length, icon: ClipboardList, color: "text-purple-600",  bg: "bg-purple-500/10" },
-            { label: "Курсов",   value: myCourses.length, icon: GraduationCap, color: "text-[#0047FF]", bg: "bg-[#0047FF]/10" },
-            { label: "Завершено", value: myCourses.filter(c => c.completed_lessons === c.total_lessons && c.total_lessons > 0).length, icon: CheckCircle2, color: "text-emerald-600", bg: "bg-emerald-500/10" },
+            { label: "Курсов",   value: availableCourses.length, icon: GraduationCap, color: "text-[#0047FF]", bg: "bg-[#0047FF]/10" },
+            { label: "Завершено", value: availableCourses.filter(c => c.completed_lessons === c.total_lessons && c.total_lessons > 0).length, icon: CheckCircle2, color: "text-emerald-600", bg: "bg-emerald-500/10" },
             { label: "XP",       value: userXp, icon: Zap, color: "text-amber-600", bg: "bg-amber-500/10" },
           ].map(s => (
             <div key={s.label} className="bg-[#F5F3EE] border border-[#E8E5DF] rounded-2xl p-4 lg:p-5">
@@ -303,7 +345,7 @@ export function ProfilePage() {
             className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm transition-all ${tab === "courses" ? "bg-[#0047FF] text-white" : "bg-[#F5F3EE] border border-[#E8E5DF] text-[#6B6B6B] hover:text-[#0A0A0A]"}`}
           >
             <GraduationCap className="w-4 h-4" /> Мои курсы
-            {myCourses.length > 0 && <span className={`text-xs px-1.5 py-0.5 rounded-full font-semibold ${tab === "courses" ? "bg-white/25 text-white" : "bg-[#E8E5DF] text-[#3A3A3A]"}`}>{myCourses.length}</span>}
+            {availableCourses.length > 0 && <span className={`text-xs px-1.5 py-0.5 rounded-full font-semibold ${tab === "courses" ? "bg-white/25 text-white" : "bg-[#E8E5DF] text-[#3A3A3A]"}`}>{availableCourses.length}</span>}
           </button>
           <button
             onClick={() => { setTab("notifications"); }}
@@ -326,14 +368,6 @@ export function ProfilePage() {
         </div>
 
         {tab === "progress" && <>
-          <div className="flex flex-wrap gap-x-6 mb-4">
-            <Link to="/cryptography" className=" inline-flex min-h-11 items-center gap-2 text-[#0047FF] hover:underline">
-              <BookOpen size={18}/> Криптография · Мой прогресс <ArrowRight size={16}/>
-            </Link>
-            <Link to="/oss" className=" inline-flex min-h-11 items-center gap-2 text-[#0047FF] hover:underline">
-              <BookOpen size={18}/> OSS · Мой прогресс <ArrowRight size={16}/>
-            </Link>
-          </div>
           <SharedLearningPanel onXp={setUserXp} />
         </>}
         {/* Tests tab */}
@@ -565,17 +599,11 @@ export function ProfilePage() {
               </motion.div>
             )}
 
-            {myCourses.length === 0 ? (
-              <div className="text-center py-16 bg-white/[0.02] rounded-2xl border border-[#E8E5DF]">
-                <GraduationCap className="w-12 h-12 text-[#A0A0A0] mx-auto mb-4" />
-                <p className="text-[#6B6B6B] mb-4">Вы ещё не записаны ни на один курс</p>
-                <Link to="/courses" className="px-5 py-2.5 bg-[#0047FF] text-white rounded-xl text-sm">
-                  Смотреть курсы
-                </Link>
-              </div>
-            ) : myCourses.map((course: any) => {
+            {availableCourses.map((course: any) => {
               const pct = course.total_lessons > 0 ? Math.round(course.completed_lessons / course.total_lessons * 100) : 0;
               const isComplete = pct === 100;
+              const hasProgress = course.completed_lessons !== null && course.completed_lessons !== undefined;
+              const open = isPublicCourse(course.id);
               return (
                 <motion.div key={course.id} initial={{ y: 10 }} animate={{ y: 0 }}
                   className="bg-[#F5F3EE] border border-[#E8E5DF] rounded-2xl overflow-hidden hover:border-white/[0.12] transition-all">
@@ -591,8 +619,8 @@ export function ProfilePage() {
                       <p className="text-[#6B6B6B] text-xs mt-0.5">{course.instructor_name}</p>
                       <div className="mt-2">
                         <div className="flex justify-between text-xs text-[#8A8A8A] mb-1">
-                          <span>{course.completed_lessons}/{course.total_lessons} уроков</span>
-                          <span className={isComplete ? "text-green-400" : "text-[#0047FF]"}>{pct}%</span>
+                          <span>{hasProgress ? course.completed_lessons + "/" + course.total_lessons + " уроков" : "Прогресс недоступен"}</span>
+                          <span className={isComplete ? "text-green-400" : "text-[#0047FF]"}>{hasProgress ? pct + "%" : ""}</span>
                         </div>
                         <div className="h-1.5 bg-[#F5F3EE] rounded-full">
                           <div className={`h-1.5 rounded-full transition-all duration-500 ${isComplete ? "bg-green-500" : "bg-[#0047FF]"}`}
@@ -605,12 +633,12 @@ export function ProfilePage() {
                     <div className="text-xs text-[#8A8A8A]">
                       {course.payment_status === 'pending' && <span className="text-yellow-500">⏳ Ожидает оплаты</span>}
                       {course.payment_status !== 'pending' && isComplete && <span className="text-green-400 flex items-center gap-1"><CheckCircle2 className="w-3.5 h-3.5" /> Завершён</span>}
-                      {course.payment_status !== 'pending' && !isComplete && course.total_lessons > 0 && <span>Продолжайте учиться!</span>}
+                      {open ? <span>Открытый курс</span> : course.payment_status !== 'pending' && !isComplete && course.total_lessons > 0 && <span>Продолжайте учиться!</span>}
                     </div>
                     {course.total_lessons > 0 && course.payment_status !== 'pending' ? (
-                      <Link to={`/courses/${course.id}/learn${course.next_lesson_id ? `/${course.next_lesson_id}` : ''}`}
+                      <Link to={open ? `/courses/${course.id}` : `/courses/${course.id}/learn${course.next_lesson_id ? `/${course.next_lesson_id}` : ''}`}
                         className="flex items-center gap-1.5 px-4 py-2 bg-[#0047FF]/10 border border-[#0047FF]/30 hover:bg-[#0047FF]/30 text-[#0047FF] hover:text-[#0038CC] rounded-xl text-xs font-medium transition-all">
-                        <Play className="w-3.5 h-3.5" /> {isComplete ? "Повторить" : pct === 0 ? "Начать" : "Продолжить"}
+                        <Play className="w-3.5 h-3.5" /> {open ? "Открыть курс" : isComplete ? "Повторить" : pct === 0 ? "Начать" : "Продолжить"}
                       </Link>
                     ) : (
                       <Link to={`/courses/${course.id}`} className="text-xs text-[#6B6B6B] hover:text-[#0A0A0A] transition-colors">Подробнее →</Link>

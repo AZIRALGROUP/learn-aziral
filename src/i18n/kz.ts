@@ -275,6 +275,7 @@ export const kz = {
     cat_mobile: "Мобильді әзірлеу",
     cat_devops: "DevOps & Cloud",
     cat_design: "UI/UX Дизайн",
+    cat_security: "Киберқауіпсіздік",
     cat_other: "Басқа",
     level_all: "Барлық деңгейлер",
     level_beginner: "Бастаушы",

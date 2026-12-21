@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Check, X } from 'lucide-react'
-import { dueTopics, lessonById, lookup, mistakes, next, path, schedule, sections, shuffle, testKeys, topics, type Session } from './course'
+import { base, dueTopics, lessonById, lookup, mistakes, next, path, schedule, sections, shuffle, testKeys, topics, type Session } from './course'
 
 export function Practice({unit,p,save}:Session & {unit:string}) {
   const exam = unit==='exam'
@@ -20,7 +20,7 @@ export function Practice({unit,p,save}:Session & {unit:string}) {
   const correct = run.picks.filter(n=>n===0).length
   const errors = mistakes(p)
   const following = next(p)
-  const nextPath = following === unit ? '/oss' : path(following)
+  const nextPath = following === unit ? base : path(following)
   function answer(n:number) {
     if (feedback || !q) return
     const picks = [...run.picks,n]
@@ -55,7 +55,7 @@ export function Practice({unit,p,save}:Session & {unit:string}) {
         <button className="cr-btn" onClick={restart}>Повторить ошибки · {errors.length}</button> :
         <Link className="cr-btn" to={path('review')}>Повторить ошибки · {errors.length}</Link>)}
       {!review && <button className="cr-btn cr-light" onClick={restart}>Пройти заново</button>}
-      <Link className="cr-plain" to={nextPath}>{nextPath==='/oss' ? 'К программе' : 'Продолжить курс'} <ArrowRight size={17}/></Link>
+      <Link className="cr-plain" to={nextPath}>{nextPath===base ? 'К программе' : 'Продолжить курс'} <ArrowRight size={17}/></Link>
     </div>
     {run.keys.map((k,i)=>{
       const item = lookup.get(k)!
@@ -113,7 +113,7 @@ export function Oral({p,save}:Session) {
       <h1>Раунд завершён</h1>
       {Number.isFinite(soonest) && <p>Ближайшее повторение - {new Date(soonest).toLocaleString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}.</p>}
       <button className="cr-btn" onClick={()=>setQueue(shuffle(topics))}>Все карточки вперемешку</button>
-      <Link className="cr-plain" to="/oss">К программе</Link>
+      <Link className="cr-plain" to={base}>К программе</Link>
     </article>
   }
   return <article className="cr-paper" aria-live="polite">

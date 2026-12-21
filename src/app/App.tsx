@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, useLocation, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, useLocation, useParams, Navigate } from 'react-router-dom';
 import { useEffect, lazy, Suspense } from 'react';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { Toaster } from './components/ui/sonner';
@@ -62,6 +62,12 @@ function ExternalRedirect({ to }: { to: string }) {
   return null;
 }
 
+function LegacyCourseRedirect({course}:{course:'oss'|'cryptography'}) {
+  const {unit}=useParams();
+  const {search,hash}=useLocation();
+  return <Navigate to={'/courses/'+course+(unit?'/'+unit:'')+search+hash} replace/>;
+}
+
 function AppRoutes() {
   return (
     <>
@@ -69,8 +75,10 @@ function AppRoutes() {
       <Navbar />
       <Suspense fallback={<PageLoader />}>
         <Routes>
-          <Route path="/oss/:unit?" element={<OssPage />} />
-          <Route path="/cryptography/:unit?" element={<CryptographyPage />} />
+          <Route path="/courses/oss/:unit?" element={<OssPage />} />
+          <Route path="/courses/cryptography/:unit?" element={<CryptographyPage />} />
+          <Route path="/oss/:unit?" element={<LegacyCourseRedirect course="oss"/>}/>
+          <Route path="/cryptography/:unit?" element={<LegacyCourseRedirect course="cryptography"/>}/>
           <Route path="/"                                element={<CoursesPage />} />
           <Route path="/courses/:id"                     element={<CourseDetailPage />} />
           <Route path="/courses/:id/learn"               element={<ProtectedRoute><CourseLearningPage /></ProtectedRoute>} />

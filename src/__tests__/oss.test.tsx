@@ -10,8 +10,8 @@ vi.mock('@/app/contexts/AuthContext',()=>({useAuth:()=>({user:null,loading:false
 const key = 'aziral:oss:v1:guest'
 const oldKey = 'aziral:crypto:v1:guest'
 function open(unit:string) {
-  render(<MemoryRouter initialEntries={['/oss/'+unit]}><Routes>
-    <Route path="/oss/:unit?" element={<OssPage/>}/>
+  render(<MemoryRouter initialEntries={['/courses/oss/'+unit]}><Routes>
+    <Route path="/courses/oss/:unit?" element={<OssPage/>}/>
   </Routes></MemoryRouter>)
 }
 beforeEach(()=>{

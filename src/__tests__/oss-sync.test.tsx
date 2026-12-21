@@ -36,8 +36,8 @@ async function load() {
   return store
 }
 function open(unit='') {
-  render(<MemoryRouter initialEntries={['/oss/'+unit]}><Routes>
-    <Route path="/oss/:unit?" element={<OssPage/>}/>
+  render(<MemoryRouter initialEntries={['/courses/oss/'+unit]}><Routes>
+    <Route path="/courses/oss/:unit?" element={<OssPage/>}/>
   </Routes></MemoryRouter>)
 }
 const card={due:1797600000000,level:2}

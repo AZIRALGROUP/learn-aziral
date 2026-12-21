@@ -3,7 +3,7 @@ import { Link, Navigate, useParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, ChevronDown, ChevronRight, ListChecks, Mic, RotateCcw, Search } from 'lucide-react'
 import { useAuth } from '../../app/contexts/AuthContext'
 import { usePageTitle } from '../../app/hooks/usePageTitle'
-import { bank, dueTopics, isUnit, lessonById, mistakes, next, path, read, sections, testKeys, topics, type Session } from './course'
+import { base, bank, dueTopics, isUnit, lessonById, mistakes, next, path, read, sections, testKeys, topics, type Session } from './course'
 import type { Topic } from './model'
 import { Oral, Practice } from './Practice'
 import { guestKey, mergeProgress, OssProgress } from './progress'
@@ -180,7 +180,7 @@ function Course({userId}:{userId?:number}) {
     if (!loading && isUnit(unit)) store.visit(unit)
   },[store,unit,loading])
   if (loading) return <main className="cr" role="status">Загружаем прогресс OSS…</main>
-  if (unit && !isUnit(unit)) return <Navigate to="/oss" replace/>
+  if (unit && !isUnit(unit)) return <Navigate to={base} replace/>
   return <main className="cr oss" lang="ru">
     <div className={'cr-sync'+(unit?' cr-sync-narrow':'')}>
       {phase==='guest' && <span>Прогресс на этом устройстве · <a href={(import.meta.env.VITE_MAIN_SITE_URL || 'https://aziral.com')+'/login?redirect='+encodeURIComponent(window.location.href)}>Войти для синхронизации</a></span>}
@@ -193,7 +193,7 @@ function Course({userId}:{userId?:number}) {
     </div>
     {!unit?<Overview p={p} save={save}/>:<div className="cr-read">
       <nav className="cr-between cr-nav">
-        <Link to="/oss"><ArrowLeft size={17}/>Программа OSS</Link>
+        <Link to={base}><ArrowLeft size={17}/>Программа OSS</Link>
         <Link to={path('oral')}>Устный опрос</Link>
       </nav>
       {topic?<Reader key={unit} topic={topic} p={p} save={save}/>:

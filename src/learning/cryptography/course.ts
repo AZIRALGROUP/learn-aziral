@@ -19,7 +19,7 @@ export const blocks = [
 export type Block = typeof blocks[number]
 export const lessons = blocks.flatMap(b => b.lessons)
 export const questions = blocks.flatMap(b => b.questions)
-export const base = '/cryptography'
+export const base = '/courses/cryptography'
 export const path = (id: string) => base + '/' + id
 export type Progress = {
   done: string[]

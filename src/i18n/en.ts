@@ -275,6 +275,7 @@ export const en = {
     cat_mobile: "Mobile Development",
     cat_devops: "DevOps & Cloud",
     cat_design: "UI/UX Design",
+    cat_security: "Cybersecurity",
     cat_other: "Other",
     level_all: "All Levels",
     level_beginner: "Beginner",
