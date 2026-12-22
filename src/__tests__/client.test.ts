@@ -127,6 +127,23 @@ describe('authApi endpoints', () => {
     )
   })
 
+  it('aborts a session request whose JSON body stalls', async () => {
+    const controller = new AbortController()
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(controller.signal)
+    mockFetch.mockImplementation(async (_url, options: RequestInit) => ({
+      ok: true,
+      json: () => new Promise((_, reject) => {
+        const signal = options.signal!
+        if (signal.aborted) reject(signal.reason)
+        else signal.addEventListener('abort', () => reject(signal.reason), {once: true})
+      }),
+    }))
+    const pending = authApi.me()
+    controller.abort(new DOMException('Timed out', 'TimeoutError'))
+    await expect(pending).rejects.toHaveProperty('name', 'TimeoutError')
+    expect(timeout).toHaveBeenCalledWith(5000)
+  })
+
   it('logout() calls POST /api/auth/logout', async () => {
     mockFetch.mockReturnValue(makeResponse({}))
     await authApi.logout()

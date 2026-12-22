@@ -27,11 +27,12 @@ const TEST_USER: User = {
 }
 
 function TestConsumer() {
-  const { user, loading, logout, updateUser } = useAuth()
+  const { user, loading, logout, updateUser, sessionUnavailable, refetch } = useAuth()
   if (loading) return <div>loading</div>
   return (
     <div>
       <div data-testid="user">{user ? user.name : 'no user'}</div>
+      {sessionUnavailable && <button onClick={() => void refetch()}>retry session</button>}
       <button onClick={logout}>logout</button>
       <button onClick={() => updateUser({ ...TEST_USER, name: 'Updated' })}>update</button>
     </div>
@@ -67,9 +68,10 @@ describe('AuthProvider — initial load', () => {
   })
 
   it('sets user to null when fetchMe rejects', async () => {
-    mockedMe.mockRejectedValue(new Error('Unauthorized'))
+    mockedMe.mockRejectedValue(Object.assign(new Error('Unauthorized'), {status: 401}))
     renderWithProvider()
     await waitFor(() => expect(screen.getByTestId('user').textContent).toBe('no user'))
+    expect(screen.queryByRole('button', {name: 'retry session'})).not.toBeInTheDocument()
   })
 
   it('clears loading state after fetchMe resolves', async () => {
@@ -78,10 +80,13 @@ describe('AuthProvider — initial load', () => {
     await waitFor(() => expect(screen.queryByText('loading')).not.toBeInTheDocument())
   })
 
-  it('clears loading state even when fetchMe rejects', async () => {
-    mockedMe.mockRejectedValue(new Error('Network error'))
+  it('leaves the loading state and recovers from a temporary session failure', async () => {
+    mockedMe.mockRejectedValueOnce(new DOMException('Timed out', 'TimeoutError'))
+      .mockResolvedValue(TEST_USER as never)
     renderWithProvider()
-    await waitFor(() => expect(screen.queryByText('loading')).not.toBeInTheDocument())
+    await userEvent.click(await screen.findByRole('button', {name: 'retry session'}))
+    await waitFor(() => expect(screen.getByTestId('user').textContent).toBe('Alice'))
+    expect(screen.queryByRole('button', {name: 'retry session'})).not.toBeInTheDocument()
   })
 })
 

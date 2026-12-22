@@ -176,7 +176,7 @@ function Reader({topic:t,p,save}:Session & {topic:Topic}) {
   </article>
 }
 
-function Course({userId}:{userId?:number}) {
+function Course({userId,sessionUnavailable}:{userId?:number;sessionUnavailable:boolean}) {
   const {unit=''}=useParams()
   const [store]=useState(()=>new OssProgress(userId))
   const {progress:p,phase,temporary,refresh}=useSyncExternalStore(store.subscribe,store.get)
@@ -215,7 +215,8 @@ function Course({userId}:{userId?:number}) {
   const gameRefresh=phase+':'+p.done.length+':'+JSON.stringify(p.answers)
   return <main className="cr oss" lang="ru">
     <div className={'cr-sync'+(unit?' cr-sync-narrow':'')}>
-      {phase==='guest' && <span>Прогресс на этом устройстве · <a href={(import.meta.env.VITE_MAIN_SITE_URL || 'https://aziral.com')+'/login?redirect='+encodeURIComponent(window.location.href)}>Войти для синхронизации</a></span>}
+      {phase==='guest' && sessionUnavailable && <span role="status">Аккаунт временно недоступен. Прогресс сохраняется на этом устройстве. <button onClick={()=>window.location.reload()}>Повторить проверку</button></span>}
+      {phase==='guest' && !sessionUnavailable && <span>Прогресс на этом устройстве · <a href={(import.meta.env.VITE_MAIN_SITE_URL || 'https://aziral.com')+'/login?redirect='+encodeURIComponent(window.location.href)}>Войти для синхронизации</a></span>}
       {phase==='saved' && <span><Check size={15}/> Сохранено в аккаунте</span>}
       {phase==='saving' && <span>Синхронизируем прогресс…</span>}
       {phase==='offline' && <span role="alert">Нет связи с сервером. <button onClick={store.reload}>Повторить</button></span>}
@@ -236,7 +237,7 @@ function Course({userId}:{userId?:number}) {
 }
 
 export default function OssPage() {
-  const {user,loading}=useAuth()
+  const {user,loading,sessionUnavailable}=useAuth()
   if (loading) return <main className="cr" role="status">Открываем курс…</main>
-  return <Course key={user?.id ?? 'guest'} userId={user?.id}/>
+  return <Course key={user?.id ?? 'guest'} userId={user?.id} sessionUnavailable={sessionUnavailable}/>
 }

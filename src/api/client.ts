@@ -17,12 +17,13 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     },
   });
   const data = await res.json().catch(() => ({}));
+  options.signal?.throwIfAborted();
   if (!res.ok) {
     const message = (data as { error?: string }).error || `HTTP ${res.status}`;
     if (res.status === 403 && message === 'Аккаунт заблокирован') {
       window.dispatchEvent(new Event('azr:banned'));
     }
-    throw new Error(message);
+    throw Object.assign(new Error(message), { status: res.status });
   }
   return data as T;
 }
@@ -33,7 +34,7 @@ export const authApi = {
     id: number; name: string; email: string; role: string;
     username: string | null; avatar: string | null; bio: string | null;
     notifications_enabled: number;
-  }>('/auth/me'),
+  }>('/auth/me', { cache: 'no-store', signal: AbortSignal.timeout(5000) }),
   logout: () => request('/auth/logout', { method: 'POST' }),
   updateMe: (payload: object) => request('/auth/me', { method: 'PATCH', body: JSON.stringify(payload) }),
   checkUsername: (username: string) =>
