@@ -4,7 +4,7 @@ export const premiumPreviews:Record<"oss"|"cryptography",PremiumPreview[]> = {
   "oss": [
     {
       "week": 3,
-      "title": "Журналы, мониторинг и анализ событий",
+      "title": "Мониторинг, цифровая криминалистика и реагирование",
       "lessons": [
         {
           "id": "oss-w3-journal",
@@ -20,6 +20,41 @@ export const premiumPreviews:Record<"oss"|"cryptography",PremiumPreview[]> = {
           "id": "oss-w3-siem",
           "title": "Мониторинг, SIEM и обнаружение",
           "questionCount": 3
+        },
+        {
+          "id": "oss-w3-baseline",
+          "title": "Профили сети и серверов",
+          "questionCount": 5
+        },
+        {
+          "id": "oss-w3-cvss",
+          "title": "CVSS 3.1, CVE и NVD",
+          "questionCount": 5
+        },
+        {
+          "id": "oss-w3-evidence",
+          "title": "Цифровая криминалистика и сохранность доказательств",
+          "questionCount": 5
+        },
+        {
+          "id": "oss-w3-kill-chain",
+          "title": "Cyber Kill Chain: от сигнала до подтверждённого ущерба",
+          "questionCount": 4
+        },
+        {
+          "id": "oss-w3-attribution",
+          "title": "Атрибуция, MITRE ATT&CK и модель Diamond",
+          "questionCount": 5
+        },
+        {
+          "id": "oss-w3-response",
+          "title": "Incident Response: от подготовки до разбора",
+          "questionCount": 5
+        },
+        {
+          "id": "oss-w3-case",
+          "title": "Итоговая практика: расследование инцидента в учебном портале",
+          "questionCount": 5
         }
       ]
     },
@@ -308,7 +343,7 @@ export const englishPremiumPreviews: typeof premiumPreviews = {
   "oss": [
     {
       "week": 3,
-      "title": "System logs, monitoring and event analysis",
+      "title": "Monitoring, digital forensics and incident response",
       "lessons": [
         {
           "id": "oss-w3-journal",
@@ -324,6 +359,41 @@ export const englishPremiumPreviews: typeof premiumPreviews = {
           "id": "oss-w3-siem",
           "title": "Monitoring, SIEM and detection",
           "questionCount": 3
+        },
+        {
+          "id": "oss-w3-baseline",
+          "title": "Network and server profiling",
+          "questionCount": 5
+        },
+        {
+          "id": "oss-w3-cvss",
+          "title": "CVSS 3.1, CVE and NVD",
+          "questionCount": 5
+        },
+        {
+          "id": "oss-w3-evidence",
+          "title": "Digital Forensics and Evidence Preservation",
+          "questionCount": 5
+        },
+        {
+          "id": "oss-w3-kill-chain",
+          "title": "Cyber Kill Chain: From alert to confirmed impact",
+          "questionCount": 4
+        },
+        {
+          "id": "oss-w3-attribution",
+          "title": "Attribution, MITRE ATT&CK, and the Diamond Model",
+          "questionCount": 5
+        },
+        {
+          "id": "oss-w3-response",
+          "title": "Incident Response: From preparation to lessons learned",
+          "questionCount": 5
+        },
+        {
+          "id": "oss-w3-case",
+          "title": "Final exercise: Investigating a learning portal incident",
+          "questionCount": 5
         }
       ]
     },

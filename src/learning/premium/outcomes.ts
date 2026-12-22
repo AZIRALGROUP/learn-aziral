@@ -10,7 +10,7 @@ export const outcomes: Record<CourseId, { goal: string, highlights: string[], we
       'Анализировать сетевые службы и выбирать меры защиты ОС',
     ],
     weeks: [
-      'Читать журналы и находить связанные события.',
+      'Отличать аномалии от нормы, оценивать тяжесть уязвимостей и разбирать инцидент от первого сигнала до восстановления.',
       'Составлять план реагирования, сохранять доказательства и проверять восстановление.',
       'Выбирать права пользователей и политики доступа.',
       'Объяснять, как защищены данные, соединения и пароли.',
@@ -49,7 +49,7 @@ export const englishOutcomes: typeof outcomes = {
       'Inspect network services and choose appropriate OS defenses.',
     ],
     weeks: [
-      'Read system logs and identify related events.',
+      'Distinguish anomalies from normal activity, assess vulnerability severity and investigate an incident from first alert through recovery.',
       'Plan incident response, preserve evidence and verify recovery.',
       'Choose user privileges and access control policies.',
       'Explain how to protect data, connections and credentials.',
