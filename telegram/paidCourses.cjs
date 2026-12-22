@@ -114,6 +114,26 @@ module.exports=function createPaidCourses({db,clock=Date.now,content}) {
     } catch { fail(503,'Материалы курса временно недоступны'); }
   }
 
+  const translations=new Map();
+  function translatedContent(course,weeks) {
+    if(content) return undefined;
+    if(translations.has(course)) return translations.get(course);
+    try {
+      const english=course==='oss'
+        ? require('./course-content/oss.en.json') : require('./course-content/cryptography.en.json');
+      contentContract(english);
+      const sameSlots=weeks.every((week,i)=>week.lessons.length===english[i].lessons.length &&
+        week.lessons.every((lesson,j)=>{
+          const translated=english[i].lessons[j];
+          return translated.id===lesson.id && translated.questions.length===lesson.questions.length &&
+            lesson.questions.every((q,k)=>translated.questions[k].correct===q.correct &&
+              translated.questions[k].options.length===q.options.length);
+        }));
+      if(sameSlots) translations.set(course,english);
+    } catch { /* The base curriculum remains usable without a translation. */ }
+    return translations.get(course);
+  }
+
   function activeOrder(userId,course) {
     return db.prepare("SELECT * FROM learn_paid_orders WHERE user_id=? AND course=? AND status!='cancelled'").get(userId,course);
   }
@@ -270,7 +290,9 @@ module.exports=function createPaidCourses({db,clock=Date.now,content}) {
       if(action==='order'&&method==='POST')return requestOrder(course,u,input);
       if(action==='content'&&method==='GET') {
         if(!access(course,u))fail(403,'Для курса нужен подтверждённый доступ');
-        return {weeks:loadContent(course)};
+        const weeks=loadContent(course);
+        const englishWeeks=translatedContent(course,weeks);
+        return englishWeeks ? {weeks,englishWeeks} : {weeks};
       }
       if(action==='progress'&&(method==='GET'||method==='PUT'))return progress(course,u,method,input);
     }

@@ -1,0 +1,362 @@
+{
+  "oss-cia-integrity": {
+    "ask": "An attacker changed a phone number in a customer database while the service stayed online. Which security property was violated?",
+    "options": [
+      "Availability",
+      "Integrity",
+      "Confidentiality"
+    ],
+    "explanation": "An unauthorized change violates data integrity. The service can remain available."
+  },
+  "oss-least-privilege": {
+    "ask": "A reporting program only needs to read one directory. Which permissions should it have?",
+    "options": [
+      "Full system access",
+      "Write access to every file",
+      "Read and traverse access to the required directory"
+    ],
+    "explanation": "Grant only the permissions the program needs to do its job."
+  },
+  "oss-updates": {
+    "ask": "A patch is available for a vulnerability in your installed browser. What reduces the risk of exploitation?",
+    "options": [
+      "Install a verified update",
+      "Turn off journaling",
+      "Change your browser"
+    ],
+    "explanation": "Installing the verified patch addresses the known vulnerability."
+  },
+  "oss-logs": {
+    "ask": "Where would you look for the timestamps of several failed sign-in attempts?",
+    "options": [
+      "Names of downloaded files",
+      "Authentication event logs",
+      "Amount of free memory"
+    ],
+    "explanation": "The authentication log captures login attempts and allows you to match the time and signs of suspicious activity."
+  },
+  "oss-insider": {
+    "ask": "An employee with legitimate access knowingly leaks confidential data. Which term describes this threat?",
+    "options": [
+      "Anonymous scanner",
+      "External worm",
+      "Insider threat"
+    ],
+    "explanation": "The internal threat comes from an individual or an account with internal access, and legitimate access does not guarantee safe use."
+  },
+  "oss-permissions": {
+    "ask": "A Linux file has mode 640. What permissions does its group have?",
+    "options": [
+      "Read only (r--)",
+      "Read and write (rw-)",
+      "Read and execute (r-x)"
+    ],
+    "explanation": "The middle digit is 4, which gives the group read permission only."
+  },
+  "oss-surface": {
+    "ask": "There are a few unnecessary network services on the server. How do you reduce the attack surface?",
+    "options": [
+      "Launch another service",
+      "Disable unused services",
+      "Allow access to all ports"
+    ],
+    "explanation": "Every service available creates a potential entry point, and disabling unnecessary services reduces the attack surface."
+  },
+  "oss-stride-spoofing": {
+    "ask": "The attacker poses as another user to gain credibility. What category of STRIDE fits?",
+    "options": [
+      "Tampering",
+      "Denial of Service",
+      "Spoofing"
+    ],
+    "explanation": "Spoofing means the substitution of identity or identifier. Tampering is associated with the change of data."
+  },
+  "oss-risk-transfer": {
+    "ask": "A company buys insurance to cover some financial losses in an incident. Which risk treatment is this?",
+    "options": [
+      "Risk transfer",
+      "Risk avoidance",
+      "Risk acceptance"
+    ],
+    "explanation": "Insurance transfers some of the financial consequences to the other side, and the risk itself can technically persist."
+  },
+  "oss-worm": {
+    "ask": "An infected machine automatically searches for vulnerable neighboring computers and copies malicious code. What is it?",
+    "options": [
+      "Adware",
+      "Worm",
+      "Trojan horse"
+    ],
+    "explanation": "The worm is able to propagate itself over the network, and the trojan often uses user deception to run it."
+  },
+  "oss-trojan": {
+    "ask": "A user downloaded a supposedly useful archiver, and he secretly installed a remote access tool. What type of malware is described?",
+    "options": [
+      "Trojan horse",
+      "Worm",
+      "Denial of Service"
+    ],
+    "explanation": "The Trojan poses as a useful program and hides malicious activities."
+  },
+  "oss-backup": {
+    "ask": "A writable backup is always connected to the computer. What improves protection against ransomware?",
+    "options": [
+      "Store every copy in the same folder",
+      "Grant broader access to backups",
+      "Keep an isolated copy and test restoration"
+    ],
+    "explanation": "An isolated copy is harder for ransomware to reach. Testing its restoration checks that it will be usable."
+  },
+  "oss-phishing": {
+    "ask": "An email claiming to be from your bank asks you to enter your password immediately on an unfamiliar site. What should you do?",
+    "options": [
+      "Contact the bank through a known official channel",
+      "Enter the password before checking the address",
+      "Send the link to colleagues and ask them to verify the password"
+    ],
+    "explanation": "Urgentness and unusual address are signs of phishing, and an independent official channel allows you to verify a request without passing on a secret."
+  },
+  "oss-mfa": {
+    "ask": "The attacker found out the employee's password. What is the measure that prevents you from entering with only a password?",
+    "options": [
+      "Permission to enter without password",
+      "Multi-factor authentication (MFA)",
+      "Disabling the screen lock"
+    ],
+    "explanation": "The MFA adds an independent identity verification factor, and knowing a single password may not be enough."
+  },
+  "oss-password-spray": {
+    "ask": "Logs show that one common password was tried on hundreds of accounts. What is this pattern called?",
+    "options": [
+      "Buffer overflow",
+      "Port scanning",
+      "Password spraying"
+    ],
+    "explanation": "Password spraying uses one or more common passwords against a large number of accounts."
+  },
+  "oss-mitm": {
+    "ask": "The intermediate node secretly forwards the messages of the two participants, reading and modifying them. What is the name of the attack?",
+    "options": [
+      "Man-in-the-Middle",
+      "Risk reduction",
+      "Malware quarantine"
+    ],
+    "explanation": "In Man-in-the-Middle, the attacker is between the participants in the exchange and can intercept or substitute traffic."
+  },
+  "oss-dos": {
+    "ask": "Multiple independent infected devices are simultaneously requesting one service, running out of resources. What kind of attack is going on?",
+    "options": [
+      "Spoofing",
+      "Distributed Denial of Service (DDoS)",
+      "Phishing"
+    ],
+    "explanation": "DDoS is designed to disrupt availability and is distributed from multiple sources."
+  },
+  "oss-tcp": {
+    "ask": "A TCP client sends SYN. Which response does a server accepting the connection normally send?",
+    "options": [
+      "FIN",
+      "RST",
+      "SYN-ACK"
+    ],
+    "explanation": "In a standard three-way handshake, the client sends SYN, the server responds to SYN-ACK, and the client completes the installation with the ACK packet."
+  },
+  "oss-udp": {
+    "ask": "Which transport protocol sends data without establishing a connection through the TCP three-way handshake?",
+    "options": [
+      "UDP",
+      "TCP",
+      "HTTPS"
+    ],
+    "explanation": "UDP sends datagrams without a transport connection, and it doesn't guarantee delivery and order."
+  },
+  "oss-ioc": {
+    "ask": "A file’s hash matches the hash of known malware. What does the matching hash represent?",
+    "options": [
+      "Access policy",
+      "Indicator of Compromise (IOC)",
+      "Backup mechanism"
+    ],
+    "explanation": "A match to a known malware hash is an indicator of compromise. It gives an analyst a concrete artifact to investigate."
+  },
+  "crypto-integrity": {
+    "ask": "Once a file is uploaded, it's important to know if its data has changed along the way. What security feature are they checking?",
+    "options": [
+      "Confidentiality",
+      "Integrity",
+      "Availability"
+    ],
+    "explanation": "Integrity means protection from subtle change; accessibility is responsible for being able to take advantage of data."
+  },
+  "crypto-ciphertext": {
+    "ask": "There's an encrypted word left in the note that the recipient can decrypt with the key. What's the name of the encrypted form?",
+    "options": [
+      "Plaintext",
+      "Key",
+      "Ciphertext"
+    ],
+    "explanation": "Ciphertext is the result of an encryption operation. Plaintext is called the original message."
+  },
+  "crypto-kerckhoffs": {
+    "ask": "The encryption algorithm is public. What must remain secret in a secure symmetric system?",
+    "options": [
+      "The key",
+      "The name of the algorithm",
+      "The message format"
+    ],
+    "explanation": "The Kerkhoffs Principle allows the algorithm to be public. The secrecy must depend on the key."
+  },
+  "crypto-authentication": {
+    "ask": "You receive a message claiming to be from someone you know. What does authentication help you verify?",
+    "options": [
+      "How quickly a reply will arrive",
+      "Whether the sender is who they claim to be",
+      "How large the message is"
+    ],
+    "explanation": "Authentication verifies identity or source, integrity and accessibility solve other problems."
+  },
+  "crypto-shared-secret": {
+    "ask": "Anna and Boris share a secret key and both can generate an authentication tag. Can an observer prove from the tag alone that Anna wrote the message?",
+    "options": [
+      "Yes, always",
+      "Yes, if the tag is long",
+      "No, Boris could have created the tag as well"
+    ],
+    "explanation": "Both participants can generate the same tag. The tag alone cannot prove which one created it."
+  },
+  "crypto-binary": {
+    "ask": "Which decimal number is 00101101?",
+    "options": [
+      "45",
+      "37",
+      "53"
+    ],
+    "explanation": "Included are weights 32, 8, 4 and 1. Their sum is 45."
+  },
+  "crypto-hex": {
+    "ask": "How to write 1010 0110 in a hexadecimal system?",
+    "options": [
+      "10F",
+      "A6",
+      "66"
+    ],
+    "explanation": "1010 = 10(A), 0110 = 6. So A6, 166 in the decimal system."
+  },
+  "crypto-ascii": {
+    "ask": "Does representing text with the public ASCII table count as cryptographic encryption?",
+    "options": [
+      "Yes, if the codes are binary",
+      "Yes, if there are no spaces",
+      "No, it is a public encoding"
+    ],
+    "explanation": "ASCII matches the symbols of a number according to a well-known rule. There is no key and no cryptographic protection."
+  },
+  "crypto-xor": {
+    "ask": "What is the result of 1101 XOR 1011?",
+    "options": [
+      "0110",
+      "1111",
+      "1001"
+    ],
+    "explanation": "Bitwise XOR gives 1 in two middle positions, where the bits differ. The extreme bits are the same and give 0."
+  },
+  "crypto-xor-reverse": {
+    "ask": "The number 10 was encrypted by XOR with the mask 3. What happens if you apply the same mask to the result again?",
+    "options": [
+      "9",
+      "10",
+      "3"
+    ],
+    "explanation": "10 XOR 3 = 9, and 9 XOR 3=10. Repeated operation with the same mask restores the original value."
+  },
+  "crypto-mod": {
+    "ask": "What is the remainder when 81 is divided by 26?",
+    "options": [
+      "1",
+      "9",
+      "3"
+    ],
+    "explanation": "26 × 3 = 78. The difference between 81 and 78 is 3."
+  },
+  "crypto-negative-mod": {
+    "ask": "What does (-5 % 26) return in Python?",
+    "options": [
+      "21",
+      "-5",
+      "5"
+    ],
+    "explanation": "Python returns a non-negative residue with a positive divisor. -5 + 26 = 21."
+  },
+  "crypto-caesar-encrypt": {
+    "ask": "Encrypt YAZ using a Caesar cipher with a shift of 2 and the alphabet A-Z. What is the ciphertext?",
+    "options": [
+      "WYX",
+      "ACB",
+      "ZBA"
+    ],
+    "explanation": "Y + 2 = A, A + 2 = C, Z + 2 = B. When you go beyond Z, the count continues with A."
+  },
+  "crypto-caesar-decrypt": {
+    "ask": "EFG was encrypted with a Caesar shift of 4. What was the original word?",
+    "options": [
+      "IJK",
+      "DEF",
+      "ABC"
+    ],
+    "explanation": "To decrypt, subtract 4 from the number of each letter by modulus 26: E → A, F → B, G → C."
+  },
+  "crypto-affine-gcd": {
+    "ask": "Which multiplier a makes the toy affine cipher y = (a × x + b) mod 26 reversible?",
+    "options": [
+      "11",
+      "26",
+      "4"
+    ],
+    "explanation": "For unambiguous decryption, the GNR(a, 26) must be equal to 1. Of the variants, only 11 are mutually simple with 26."
+  },
+  "crypto-affine-inverse": {
+    "ask": "What is the multiplicative inverse of 7 modulo 26?",
+    "options": [
+      "7",
+      "15",
+      "19"
+    ],
+    "explanation": "7 × 15 = 105, and 105 mod 26 = 1. So 15 is the multiplicative inverse of 7."
+  },
+  "crypto-substitution-pattern": {
+    "ask": "Which ciphertext could represent NOON under a one-to-one substitution?",
+    "options": [
+      "XXXX",
+      "PQPR",
+      "PQQP"
+    ],
+    "explanation": "Noon's pattern is 1 2 2 1. A constant, mutually unambiguous replacement keeps the arrangement of the same letters."
+  },
+  "crypto-frequency": {
+    "ask": "X is the most common letter in a short ciphertext. Can you conclude from that alone that it represents E?",
+    "options": [
+      "No, frequency only suggests a hypothesis",
+      "Yes, E is always the most frequent letter",
+      "Yes, if the ciphertext uses the Latin alphabet"
+    ],
+    "explanation": "Frequency analysis builds probabilistic hypotheses. In a short sample, the frequency of letters can be significantly different from the typical."
+  },
+  "crypto-vigenere-key": {
+    "ask": "The Vigenère key is DOG. How does the repeated key look for a seven-letter message?",
+    "options": [
+      "DOGGGGG",
+      "DOGDOGD",
+      "DOGODGO"
+    ],
+    "explanation": "Repeat the DOG in a circle and take the first seven characters: DOGDOGD."
+  },
+  "crypto-vigenere-encrypt": {
+    "ask": "Encrypt XYZ with the Vigenère key AB, where A = 0 and B = 1. What is the ciphertext?",
+    "options": [
+      "YZB",
+      "XYZ",
+      "XZZ"
+    ],
+    "explanation": "The repeated ABA key sets the shifts 0, 1, 0, so X, Z, Z."
+  }
+}

@@ -302,3 +302,307 @@ export const premiumPreviews:Record<"oss"|"cryptography",PremiumPreview[]> = {
     }
   ]
 }
+
+// English outline only. The protected lesson bodies are stored separately.
+export const englishPremiumPreviews: typeof premiumPreviews = {
+  "oss": [
+    {
+      "week": 3,
+      "title": "System logs, monitoring and event analysis",
+      "lessons": [
+        {
+          "id": "oss-w3-journal",
+          "title": "How system logs work",
+          "questionCount": 3
+        },
+        {
+          "id": "oss-w3-correlation",
+          "title": "Correlating related events",
+          "questionCount": 3
+        },
+        {
+          "id": "oss-w3-siem",
+          "title": "Monitoring, SIEM and detection",
+          "questionCount": 3
+        }
+      ]
+    },
+    {
+      "week": 4,
+      "title": "Incident response and recovery",
+      "lessons": [
+        {
+          "id": "oss-w4-response",
+          "title": "Stages of incident response",
+          "questionCount": 3
+        },
+        {
+          "id": "oss-w4-evidence",
+          "title": "Preserving evidence and reconstructing timelines",
+          "questionCount": 3
+        },
+        {
+          "id": "oss-w4-recovery",
+          "title": "Backups and recovery verification",
+          "questionCount": 3
+        }
+      ]
+    },
+    {
+      "week": 5,
+      "title": "Authentication, access control and OS policies",
+      "lessons": [
+        {
+          "id": "oss-w5-auth",
+          "title": "How the OS authenticates users",
+          "questionCount": 3
+        },
+        {
+          "id": "oss-w5-roles",
+          "title": "Privileges, roles and least privilege",
+          "questionCount": 3
+        },
+        {
+          "id": "oss-w5-policy",
+          "title": "DAC, MAC and AppArmor policies",
+          "questionCount": 3
+        }
+      ]
+    },
+    {
+      "week": 6,
+      "title": "Encryption, secure communications and credential protection",
+      "lessons": [
+        {
+          "id": "oss-w6-encryption",
+          "title": "Encrypting data at rest",
+          "questionCount": 3
+        },
+        {
+          "id": "oss-w6-tls",
+          "title": "TLS, SSH and trust in remote hosts",
+          "questionCount": 3
+        },
+        {
+          "id": "oss-w6-credentials",
+          "title": "Hashes, salts and password storage",
+          "questionCount": 3
+        }
+      ]
+    },
+    {
+      "week": 7,
+      "title": "Memory protection, process isolation and exploitation risk",
+      "lessons": [
+        {
+          "id": "oss-w7-process",
+          "title": "Processes and isolation boundaries",
+          "questionCount": 3
+        },
+        {
+          "id": "oss-w7-memory",
+          "title": "Memory errors and the ASLR and NX defenses",
+          "questionCount": 3
+        },
+        {
+          "id": "oss-w7-sandbox",
+          "title": "Sandboxing and process restrictions",
+          "questionCount": 3
+        }
+      ]
+    },
+    {
+      "week": 8,
+      "title": "File system and resource protection in Windows and Linux",
+      "lessons": [
+        {
+          "id": "oss-w8-permissions",
+          "title": "File owners and rwx permissions",
+          "questionCount": 3
+        },
+        {
+          "id": "oss-w8-acl",
+          "title": "ACLs, umask and shared directories",
+          "questionCount": 3
+        },
+        {
+          "id": "oss-w8-storage",
+          "title": "System files, mount points and resource controls",
+          "questionCount": 3
+        }
+      ]
+    },
+    {
+      "week": 9,
+      "title": "Host networking and firewalls",
+      "lessons": [
+        {
+          "id": "oss-w9-network",
+          "title": "Reading a host’s network state",
+          "questionCount": 3
+        },
+        {
+          "id": "oss-w9-sockets",
+          "title": "Ports, listening services and the attack surface",
+          "questionCount": 3
+        },
+        {
+          "id": "oss-w9-firewall",
+          "title": "Firewall rules and access policy verification",
+          "questionCount": 3
+        }
+      ]
+    },
+    {
+      "week": 10,
+      "title": "Vulnerability assessment, OS hardening and updates",
+      "lessons": [
+        {
+          "id": "oss-w10-assessment",
+          "title": "Vulnerability assessment and prioritization",
+          "questionCount": 3
+        },
+        {
+          "id": "oss-w10-hardening",
+          "title": "System hardening and secure configuration",
+          "questionCount": 3
+        },
+        {
+          "id": "oss-w10-patching",
+          "title": "OS updates and patch verification",
+          "questionCount": 3
+        }
+      ]
+    }
+  ],
+  "cryptography": [
+    {
+      "week": 3,
+      "title": "AES and symmetric keys",
+      "lessons": [
+        {
+          "id": "aes",
+          "title": "How AES divides data into blocks",
+          "questionCount": 3
+        },
+        {
+          "id": "key-lifecycle",
+          "title": "The symmetric key lifecycle",
+          "questionCount": 3
+        }
+      ]
+    },
+    {
+      "week": 4,
+      "title": "Authenticated encryption",
+      "lessons": [
+        {
+          "id": "aes-gcm",
+          "title": "How to detect message tampering",
+          "questionCount": 3
+        },
+        {
+          "id": "aad",
+          "title": "Protecting message context with AAD",
+          "questionCount": 3
+        }
+      ]
+    },
+    {
+      "week": 5,
+      "title": "Key agreement and session keys",
+      "lessons": [
+        {
+          "id": "key-exchange",
+          "title": "How to establish a shared secret",
+          "questionCount": 3
+        },
+        {
+          "id": "session-keys",
+          "title": "From a shared secret to session keys",
+          "questionCount": 3
+        }
+      ]
+    },
+    {
+      "week": 6,
+      "title": "RSA and hybrid encryption",
+      "lessons": [
+        {
+          "id": "rsa",
+          "title": "Which RSA key does what?",
+          "questionCount": 3
+        },
+        {
+          "id": "hybrid-envelope",
+          "title": "Hybrid encryption for large files",
+          "questionCount": 3
+        }
+      ]
+    },
+    {
+      "week": 7,
+      "title": "Hashes, HMAC and passwords",
+      "lessons": [
+        {
+          "id": "hashing",
+          "title": "File hashes, HMAC and passwords",
+          "questionCount": 3
+        },
+        {
+          "id": "trusted-digest",
+          "title": "Verifying a file and trusting its source",
+          "questionCount": 3
+        }
+      ]
+    },
+    {
+      "week": 8,
+      "title": "Digital signatures",
+      "lessons": [
+        {
+          "id": "signatures",
+          "title": "How to verify a diploma’s signature",
+          "questionCount": 3
+        },
+        {
+          "id": "signed-context",
+          "title": "What a signature should bind",
+          "questionCount": 3
+        }
+      ]
+    },
+    {
+      "week": 9,
+      "title": "HTTPS and certificates",
+      "lessons": [
+        {
+          "id": "tls",
+          "title": "What happens when you connect over HTTPS?",
+          "questionCount": 3
+        },
+        {
+          "id": "certificate-chain",
+          "title": "Diagnosing a certificate error",
+          "questionCount": 3
+        }
+      ]
+    },
+    {
+      "week": 10,
+      "title": "Replay and payment state",
+      "lessons": [
+        {
+          "id": "replay",
+          "title": "Why did a valid payment go through twice?",
+          "questionCount": 3
+        },
+        {
+          "id": "payment-state",
+          "title": "Distinguishing payment from confirmed access",
+          "questionCount": 3
+        }
+      ]
+    }
+  ]
+}

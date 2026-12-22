@@ -35,6 +35,19 @@ export const publicCourses = ([
   avg_rating:null,rating_count:0,
 }))
 
+export const englishCourseCopy = {
+  oss: {
+    title: 'Operating System Security (OSS)',
+    description: 'Think like a security analyst. Investigate incidents, recognize attacks and learn to protect Ubuntu.',
+    duration: '10 weeks',
+  },
+  cryptography: {
+    title: 'Cryptography',
+    description: 'Experiment with ciphers and learn how modern systems use AES, RSA, digital signatures and TLS.',
+    duration: '10 weeks',
+  },
+}
+
 export function isPublicCourse(id:Course['id']):id is PublicCourseId {
   return id==='oss' || id==='cryptography'
 }
@@ -45,6 +58,6 @@ export function matchingPublicCourses(filters:{category:string,level:string,sear
     (!filters.onlyFree||course.price===0) &&
     (filters.category==='all'||course.category===filters.category) &&
     (filters.level==='all'||course.level===filters.level) &&
-    [course.id,course.title,course.description,course.id==='oss'?'Operating System Security':'Cryptography'].join(' ').toLocaleLowerCase().includes(search)
+    [course.id,course.title,course.description,englishCourseCopy[course.id].title,englishCourseCopy[course.id].description].join(' ').toLocaleLowerCase().includes(search)
   )
 }

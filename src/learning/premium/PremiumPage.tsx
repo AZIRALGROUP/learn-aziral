@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
+import { useLearningLanguage } from '../language'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, BookOpen, Check, CircleCheck, ChevronDown, ChevronRight, ListChecks, Lock, RotateCw, X } from 'lucide-react'
 import { useAuth } from '../../app/contexts/AuthContext'
@@ -6,8 +7,9 @@ import { usePageTitle } from '../../app/hooks/usePageTitle'
 import { isPublicCourse } from '../publicCourses'
 import { ApiError, courseName, money, normalizePhone, paidApi, premiumPath, statusLabel, type Access, type CourseId, type Lesson, type Week } from './api'
 import { PremiumProgress, type Question } from './progress'
-import { premiumPreviews } from './preview'
-import { outcomes } from './outcomes'
+import { englishPremiumPreviews, premiumPreviews } from './preview'
+import { englishOutcomes, outcomes } from './outcomes'
+import { CourseLanguage } from '../CourseLanguage'
 import { GameSummary } from '../game/GameSummary'
 import '../course.css'
 import './premium.css'
@@ -15,7 +17,27 @@ import './premium.css'
 const MAIN_SITE = import.meta.env.VITE_MAIN_SITE_URL || 'https://aziral.com'
 const login = (course: CourseId) => MAIN_SITE + '/login?redirect=' + encodeURIComponent(window.location.origin + premiumPath(course))
 
+const EnglishLessons = createContext<ReadonlyMap<string, Lesson> | undefined>(undefined)
+
+function usePaidText() {
+  const {english,tr} = useLearningLanguage()
+  const translations = useContext(EnglishLessons)
+  const textFor = (lesson: Lesson) => english ? translations?.get(lesson.id) ?? lesson : lesson
+  const questionText = (question: Question) => {
+    const lesson = textFor(question.lesson)
+    const index = Number(question.key.slice(lesson.id.length + 1))
+    return {...question, ...lesson.questions[index], lesson}
+  }
+  return {english,tr,textFor,questionText}
+}
+
+const englishOrderStatus = {
+  requested:'Waiting for an invoice',invoiced:'Invoice sent',
+  paid:'Payment confirmed',cancelled:'Request canceled',
+}
+
 function useAccess(course: CourseId, userId?: number) {
+  const { tr } = useLearningLanguage()
   const [state, setState] = useState<{ data?: Access, error?: string }>({})
   const [busy, setBusy] = useState(false)
   const refresh = useCallback(async (signal?: AbortSignal) => {
@@ -25,11 +47,11 @@ function useAccess(course: CourseId, userId?: number) {
       const data = await paidApi<Access>(course, 'GET', undefined, signal)
       if (!signal?.aborted) setState({ data })
     } catch (e) {
-      if (!signal?.aborted) setState({ error: e instanceof Error ? e.message : 'Не удалось проверить доступ' })
+      if (!signal?.aborted) setState({ error: e instanceof Error ? e.message : tr('Не удалось проверить доступ', 'Couldn\'t verify access.') })
     } finally {
       if (!signal?.aborted) setBusy(false)
     }
-  }, [course, userId])
+  }, [course, userId, tr])
   useEffect(() => {
     const controller = new AbortController()
     void refresh(controller.signal)
@@ -52,19 +74,20 @@ function useAccess(course: CourseId, userId?: number) {
 }
 
 function PreviewWeeks({ course, unlocked }: { course: CourseId, unlocked: boolean }) {
+  const { english, tr } = useLearningLanguage()
   return <div className="premium-weeks">
-    {premiumPreviews[course].map(week => <details className="cr-section" key={week.week}>
+    {(english ? englishPremiumPreviews : premiumPreviews)[course].map(week => <details className="cr-section" key={week.week}>
       <summary>
         <span className="cr-order">{String(week.week).padStart(2, '0')}</span>
-        <span><small>Неделя {week.week}</small>{week.title}</span>
-        <small>{week.lessons.length} ур.</small>
+        <span><small>{tr('Неделя ', 'Week ')}{week.week}</small>{week.title}</span>
+        <small>{week.lessons.length} {tr('ур.', 'lessons')}</small>
         {!unlocked && <Lock size={16} className="premium-lock"/>}
         <ChevronDown size={18}/>
       </summary>
-      <p className="premium-week-goal"><strong>Навык недели</strong> {outcomes[course].weeks[week.week - 3]}</p>
+      <p className="premium-week-goal"><strong>{tr('Навык недели', 'Skill for this week')}</strong> {(english ? englishOutcomes : outcomes)[course].weeks[week.week - 3]}</p>
       {week.lessons.map(lesson => <Link key={lesson.id} to={premiumPath(course, lesson.id)} className="cr-row">
         {unlocked ? <BookOpen size={17}/> : <Lock size={16}/>}
-        <span>{lesson.title}<small>Вопросов для проверки · {lesson.questionCount}</small></span><ChevronRight size={16}/>
+        <span>{lesson.title}<small>{tr('Вопросов для проверки · ', 'Quiz questions · ')}{lesson.questionCount}</small></span><ChevronRight size={16}/>
       </Link>)}
     </details>)}
   </div>
@@ -76,31 +99,33 @@ function courseStats(course: CourseId) {
 }
 
 function CourseBenefits({ course }: { course: CourseId }) {
+  const { english, tr } = useLearningLanguage()
   const { lessons, questions } = courseStats(course)
   return <div className="premium-benefits">
     <div className="premium-numbers">
-      <div><strong>8</strong><span>недель обучения</span></div>
-      <div><strong>{lessons}</strong><span>уроков и заданий</span></div>
-      <div><strong>{questions}</strong><span>вопросов с разбором</span></div>
+      <div><strong>8</strong><span>{tr('недель обучения', 'weeks')}</span></div>
+      <div><strong>{lessons}</strong><span>{tr('уроков и заданий', 'lessons and exercises')}</span></div>
+      <div><strong>{questions}</strong><span>{tr('вопросов с разбором', 'questions with explanations')}</span></div>
     </div>
-    <h3>Чему научишься</h3>
-    <ul>{outcomes[course].highlights.map(text => <li key={text}><CircleCheck size={19}/><span>{text}</span></li>)}</ul>
-    <p>В каждом уроке - пример, задача для самостоятельного решения, объяснение на английском и тест с обратной связью. Прогресс сохраняется в аккаунте.</p>
+    <h3>{tr('Чему научишься', 'What you\'ll learn')}</h3>
+    <ul>{(english ? englishOutcomes : outcomes)[course].highlights.map(text => <li key={text}><CircleCheck size={19}/><span>{text}</span></li>)}</ul>
+    <p>{tr('В каждом уроке - пример, задача для самостоятельного решения, объяснение на английском и тест с обратной связью. Прогресс сохраняется в аккаунте.', 'Every lesson includes a worked example, a practice task, a sample explanation, and a quiz with feedback. Your account saves your progress.')}</p>
   </div>
 }
 
 function Panel({ course, userId }: { course: CourseId, userId?: number }) {
+  const { english, tr } = useLearningLanguage()
   const { data } = useAccess(course, userId)
   return <section className="premium-panel">
     <div className="premium-offer">
       <div>
-        <span className="cr-label">Продолжение курса</span>
-        <h2>Недели 3-10</h2>
-        <p>{outcomes[course].goal}</p>
-        {data?.access ? <span className="cr-done"><Check size={16}/> Полный доступ открыт</span> : <span className="premium-price">{money(data?.price ?? 1990)} <small>за весь курс, один платёж</small></span>}
+        <span className="cr-label">{tr('Продолжение курса', 'Continue learning')}</span>
+        <h2>{tr('Недели 3-10', 'Weeks 3-10')}</h2>
+        <p>{(english ? englishOutcomes : outcomes)[course].goal}</p>
+        {data?.access ? <span className="cr-done"><Check size={16}/> {tr('Полный доступ открыт', 'Full access unlocked')}</span> : <span className="premium-price">{money(data?.price ?? 1990)} <small>{tr('за весь курс, один платёж', 'one payment for the full course')}</small></span>}
       </div>
       <Link className="cr-btn" to={premiumPath(course)}>
-        {data?.access ? 'Продолжить недели 3-10' : data?.order && data.order.status !== 'cancelled' ? 'Проверить заявку' : data?.salesEnabled ? 'Открыть полный курс' : 'Посмотреть полный курс'} <ArrowRight size={17}/>
+        {data?.access ? tr('Продолжить недели 3-10', 'Continue for weeks 3-10') : data?.order && data.order.status !== 'cancelled' ? tr('Проверить заявку', 'Check your request') : data?.salesEnabled ? tr('Открыть полный курс', 'Unlock the full course') : tr('Посмотреть полный курс', 'Explore the full course')} <ArrowRight size={17}/>
       </Link>
     </div>
     <CourseBenefits course={course}/>
@@ -114,6 +139,7 @@ export function PremiumPanel({ course }: { course: CourseId }) {
 }
 
 function Checkout({ course, access, userId }: { course: CourseId, access: ReturnType<typeof useAccess>, userId?: number }) {
+  const { english, tr } = useLearningLanguage()
   const { data, error, busy, refresh, accept } = access
   const [phone, setPhone] = useState('')
   const [formError, setFormError] = useState('')
@@ -125,63 +151,63 @@ function Checkout({ course, access, userId }: { course: CourseId, access: Return
     if (submitting || !data?.salesEnabled) return
     const normalized = normalizePhone(phone)
     if (!normalized) {
-      setFormError('Укажите номер телефона в формате +7 7XX XXX XX XX')
+      setFormError(tr('Укажите номер телефона в формате +7 7XX XXX XX XX', 'Enter the phone number in the format +7 7XX XXX XX XX'))
       return
     }
     setFormError('')
     setSubmitting(true)
     try { accept(await paidApi<Access>(course + '/order', 'POST', { phone: normalized })) }
-    catch (e) { setFormError(e instanceof Error ? e.message : 'Не удалось отправить заявку') }
+    catch (e) { setFormError(e instanceof Error ? e.message : tr('Не удалось отправить заявку', 'I was unable to submit an application.')) }
     finally { setSubmitting(false) }
   }
 
   return <article className="cr-paper">
-    <p className="cr-label">{courseName(course)} · недели 3-10</p>
-    <h1>Полный курс</h1>
-    <p className="cr-intro">{outcomes[course].goal}</p>
+    <p className="cr-label">{tr(courseName(course), course === 'oss' ? 'Operating System Security' : 'Cryptography')} {tr('· недели 3-10', '• Weeks 3-10')}</p>
+    <h1>{tr('Полный курс', 'Full course')}</h1>
+    <p className="cr-intro">{(english ? englishOutcomes : outcomes)[course].goal}</p>
     <div className="premium-total">
       <p className="premium-price">{money(data?.price ?? 1990)}</p>
-      <p>Один платёж за все оставшиеся 8 недель. Доступ в одном аккаунте на телефоне и компьютере.</p>
+      <p>{tr('Один платёж за все оставшиеся 8 недель. Доступ в одном аккаунте на телефоне и компьютере.', 'One payment for the remaining 8 weeks, one phone and one computer account.')}</p>
     </div>
     <CourseBenefits course={course}/>
-    {userId && error && <p role="alert">{error} <button className="cr-plain" type="button" onClick={refresh}>Повторить</button></p>}
+    {userId && error && <p role="alert">{error} <button className="cr-plain" type="button" onClick={refresh}>{tr('Повторить', 'Retry')}</button></p>}
     {!userId ? <>
-      <p>Войдите в аккаунт AZIRAL, чтобы проверить доступность покупки и сохранить доступ на всех устройствах.</p>
-      <a className="cr-btn" href={login(course)}>Войти <ArrowRight size={17}/></a>
-    </> : !data ? (error ? null : <p role="status">Проверяем доступ к курсу…</p>) : activeOrder ? (
+      <p>{tr('Войдите в аккаунт AZIRAL, чтобы проверить доступность покупки и сохранить доступ на всех устройствах.', 'Sign in to your AZIRAL account to check the availability of the purchase and save access on all devices.')}</p>
+      <a className="cr-btn" href={login(course)}>{tr('Войти ', 'Sign in ')}<ArrowRight size={17}/></a>
+    </> : !data ? (error ? null : <p role="status">{tr('Проверяем доступ к курсу…', 'Checking course access…')}</p>) : activeOrder ? (
       <div className="premium-checkout">
-        <h2>{statusLabel[order.status]}</h2>
-        <p>Номер для счёта {order.phone} · {money(order.price)}</p>
-        {order.status === 'requested' && <p>Администратор выставит счёт в Halyk Onlinebank. Оплачивайте только после получения счёта.</p>}
-        {order.status === 'invoiced' && <p>Откройте Halyk, затем «Платежи» и «Выставленные счета». Оплатите счёт на {money(order.price)}. Доступ откроется после подтверждения поступления администратором.</p>}
-        {order.status === 'paid' && <p>Оплата подтверждена. Обновите доступ к курсу.</p>}
-        <button className="cr-btn cr-light" type="button" disabled={busy} onClick={refresh}><RotateCw size={16}/> {busy ? 'Проверяем…' : 'Проверить статус'}</button>
+        <h2>{(english ? englishOrderStatus : statusLabel)[order.status]}</h2>
+        <p>{tr('Номер для счёта ', 'Invoice phone number: ')}{order.phone} · {money(order.price)}</p>
+        {order.status === 'requested' && <p>{tr('Администратор выставит счёт в Halyk Onlinebank. Оплачивайте только после получения счёта.', 'The administrator will issue an invoice to Halyk Onlinebank. Pay only after you receive the invoice.')}</p>}
+        {order.status === 'invoiced' && <p>{tr('Откройте Halyk, затем «Платежи» и «Выставленные счета». Оплатите счёт на ', 'In Halyk, open Payments, then Invoices. Pay the invoice for ')}{money(order.price)}{tr('. Доступ откроется после подтверждения поступления администратором.', '. Access opens once the payment is confirmed.')}</p>}
+        {order.status === 'paid' && <p>{tr('Оплата подтверждена. Обновите доступ к курсу.', 'Payment confirmed. Update course access.')}</p>}
+        <button className="cr-btn cr-light" type="button" disabled={busy} onClick={refresh}><RotateCw size={16}/> {busy ? tr('Проверяем…', 'Checking…') : tr('Проверить статус', 'Check status.')}</button>
       </div>
     ) : !data.salesEnabled ? (
       <div className="premium-checkout">
-        <h2>Подключаем оплату Halyk QR</h2>
-        <p>Сейчас можно изучать бесплатные уроки. Оформление покупки откроется после подключения банка.</p>
-        <Link className="cr-btn" to={'/courses/' + course}>Продолжить бесплатно <ArrowRight size={17}/></Link>
-        <button className="cr-plain" disabled={busy} onClick={refresh}><RotateCw size={16}/> Проверить доступность</button>
+        <h2>{tr('Подключаем оплату Halyk QR', 'Halyk QR payments are being set up')}</h2>
+        <p>{tr('Сейчас можно изучать бесплатные уроки. Оформление покупки откроется после подключения банка.', 'You can start with the free lessons. Purchases will open once Halyk QR is ready.')}</p>
+        <Link className="cr-btn" to={'/courses/' + course}>{tr('Продолжить бесплатно ', 'Continue for free ')}<ArrowRight size={17}/></Link>
+        <button className="cr-plain" disabled={busy} onClick={refresh}><RotateCw size={16}/> {tr('Проверить доступность', 'Check availability')}</button>
       </div>
     ) : (
       <form className="premium-checkout" onSubmit={submit}>
-        {order?.status === 'cancelled' && <p>Предыдущая заявка отменена. Можно оформить новую.</p>}
-        <h2>Получить счёт Halyk</h2>
-        <p>Оставьте телефон, привязанный к Halyk. Администратор выставит счёт через Onlinebank, проверит оплату и откроет курс.</p>
-        <label className="premium-field">Телефон
-          <input value={phone} onChange={event => setPhone(event.target.value)} type="tel" autoComplete="tel" placeholder="+7 7XX XXX XX XX" required maxLength={30}/>
+        {order?.status === 'cancelled' && <p>{tr('Предыдущая заявка отменена. Можно оформить новую.', 'The previous application has been cancelled. A new application can be made.')}</p>}
+        <h2>{tr('Получить счёт Halyk', 'Request a Halyk invoice')}</h2>
+        <p>{tr('Оставьте телефон, привязанный к Halyk. Администратор выставит счёт через Onlinebank, проверит оплату и откроет курс.', 'Enter the mobile number linked to your Halyk account. We will send an invoice through Onlinebank and unlock the course after confirming payment.')}</p>
+        <label className="premium-field">{tr('Телефон\n          ', 'Phone number\n          ')}<input value={phone} onChange={event => setPhone(event.target.value)} type="tel" autoComplete="tel" placeholder="+7 7XX XXX XX XX" required maxLength={30}/>
         </label>
         {formError && <p role="alert">{formError}</p>}
-        <button className="cr-btn" disabled={submitting} type="submit">{submitting ? 'Отправляем…' : 'Оформить заявку на счёт'} <ArrowRight size={17}/></button>
+        <button className="cr-btn" disabled={submitting} type="submit">{submitting ? tr('Отправляем…', 'Sending…') : tr('Оформить заявку на счёт', 'Request invoice')} <ArrowRight size={17}/></button>
       </form>
     )}
-    <h2>Что внутри полного курса</h2>
+    <h2>{tr('Что внутри полного курса', 'What\'s inside the full course')}</h2>
     <PreviewWeeks course={course} unlocked={false}/>
   </article>
 }
 
 function CourseOverview({ course, weeks, store, week }: { course: CourseId, weeks: Week[], store: PremiumProgress, week?: string }) {
+  const { english, tr, textFor } = usePaidText()
   const { progress: p } = useSyncExternalStore(store.subscribe, store.get)
   const { lessons, questions, next } = store.spec
   const errors = questions.filter(q => q.key in p.answers && p.answers[q.key] !== q.correct)
@@ -197,65 +223,67 @@ function CourseOverview({ course, weeks, store, week }: { course: CourseId, week
     l.questions.every((q, i) => p.answers[l.id + '-' + i] === q.correct))).length
   const started = p.done.length > 0 || Object.keys(p.answers).length > 0
   return <article className="cr-paper">
-    <div className="cr-between"><span className="cr-label">Полный доступ</span><span className="cr-done"><Check size={15}/> Открыт</span></div>
-    <h1>Недели 3-10</h1>
+    <div className="cr-between"><span className="cr-label">{tr('Полный доступ', 'Full access')}</span><span className="cr-done"><Check size={15}/> {tr('Открыт', 'Unlocked')}</span></div>
+    <h1>{tr('Недели 3-10', 'Weeks 3-10')}</h1>
     <div className="premium-mastery">
-      <div><div className="cr-between"><span>Пройдено уроков</span><strong>{p.done.length}/{lessons.length}</strong></div><progress value={p.done.length} max={lessons.length || 1} aria-label="Пройденные уроки"/></div>
-      <div><div className="cr-between"><span>Верные ответы</span><strong>{right}/{questions.length}</strong></div><progress value={right} max={questions.length || 1} aria-label="Верные ответы"/></div>
-      <div className="premium-mastered"><CircleCheck size={21}/><span>Освоено недель <strong>{mastered}/{weeks.length}</strong><small>Для зачёта недели нужны все уроки и верные ответы</small></span></div>
+      <div><div className="cr-between"><span>{tr('Пройдено уроков', 'Completed lessons')}</span><strong>{p.done.length}/{lessons.length}</strong></div><progress value={p.done.length} max={lessons.length || 1} aria-label={tr('Пройденные уроки', 'Completed lessons')}/></div>
+      <div><div className="cr-between"><span>{tr('Верные ответы', 'Correct answers')}</span><strong>{right}/{questions.length}</strong></div><progress value={right} max={questions.length || 1} aria-label={tr('Верные ответы', 'Correct answers')}/></div>
+      <div className="premium-mastered"><CircleCheck size={21}/><span>{tr('Освоено недель ', 'Weeks mastered ')}<strong>{mastered}/{weeks.length}</strong><small>{tr('Для зачёта недели нужны все уроки и верные ответы', 'All the lessons and correct answers are needed to complete the week.')}</small></span></div>
     </div>
     <div className="premium-next">
-      <span className="cr-label">{targetWeek ? 'Неделя ' + targetWeek.week : target === 'review' ? 'Закрепление' : 'Программа курса'}</span>
-      <h2>{target === 'review' ? 'Разбери оставшиеся ошибки' : targetLesson ? (target?.startsWith('quiz-') ? 'Тест · ' : '') + targetLesson.title : 'Все уроки и тесты пройдены!'}</h2>
+      <span className="cr-label">{targetWeek ? tr('Неделя ', 'Week ') + targetWeek.week : target === 'review' ? tr('Закрепление', 'Review') : tr('Программа курса', 'Course syllabus')}</span>
+      <h2>{target === 'review' ? tr('Разбери оставшиеся ошибки', 'Review your remaining mistakes') : targetLesson ? (target?.startsWith('quiz-') ? tr('Тест · ', 'Quiz · ') : '') + textFor(targetLesson).title : tr('Все уроки и тесты пройдены!', 'All lessons and tests passed!')}</h2>
       <div className="premium-inline-actions">
-        <Link className="cr-btn" to={premiumPath(course, target || lessons[0]?.id)}>{target ? (started ? 'Продолжить' : 'Начать обучение') : 'Повторить уроки'} <ArrowRight size={17}/></Link>
-        {!!errors.length && target !== 'review' && <Link className="cr-plain" to={premiumPath(course, 'review')}>Ошибки · {errors.length}</Link>}
+        <Link className="cr-btn" to={premiumPath(course, target || lessons[0]?.id)}>{target ? (started ? tr('Продолжить', 'Continue') : tr('Начать обучение', 'Start learning')) : tr('Повторить уроки', 'Repeat lessons')} <ArrowRight size={17}/></Link>
+        {!!errors.length && target !== 'review' && <Link className="cr-plain" to={premiumPath(course, 'review')}>{tr('Ошибки · ', 'Mistakes · ')}{errors.length}</Link>}
       </div>
     </div>
-    <h2>Программа</h2>
+    <h2>{tr('Программа', 'Syllabus')}</h2>
     {weeks.map(w => <details className="cr-section" key={w.week} open={week === 'week' + w.week || (!week && !!target && w.lessons.some(l => target === l.id || target === 'quiz-' + l.id))}>
-      <summary><span className="cr-order">{String(w.week).padStart(2, '0')}</span><span><small>Неделя {w.week}</small>{w.title}</span><small>{w.lessons.filter(l => p.done.includes(l.id)).length}/{w.lessons.length}</small><ChevronDown size={18}/></summary>
-      <p className="premium-week-goal"><strong>Навык недели</strong> {outcomes[course].weeks[w.week - 3]}</p>
+      <summary><span className="cr-order">{String(w.week).padStart(2, '0')}</span><span><small>{tr('Неделя ', 'Week ')}{w.week}</small>{english ? englishPremiumPreviews[course].find(entry=>entry.week===w.week)?.title ?? w.title : w.title}</span><small>{w.lessons.filter(l => p.done.includes(l.id)).length}/{w.lessons.length}</small><ChevronDown size={18}/></summary>
+      <p className="premium-week-goal"><strong>{tr('Навык недели', 'Skill for this week')}</strong> {(english ? englishOutcomes : outcomes)[course].weeks[w.week - 3]}</p>
       {w.lessons.map(lesson => <div key={lesson.id}>
-        <Link to={premiumPath(course, lesson.id)} className="cr-row">{p.done.includes(lesson.id) ? <CircleCheck size={18} className="cr-done"/> : <span className="cr-empty"/>}<span>{lesson.title}</span><ChevronRight size={16}/></Link>
-        <Link to={premiumPath(course, 'quiz-' + lesson.id)} className="cr-row cr-test"><ListChecks size={16}/><span>Тест <small>{lesson.questions.filter((_, i) => lesson.id + '-' + i in p.answers).length}/{lesson.questions.length} ответов</small></span><ChevronRight size={16}/></Link>
+        <Link to={premiumPath(course, lesson.id)} className="cr-row">{p.done.includes(lesson.id) ? <CircleCheck size={18} className="cr-done"/> : <span className="cr-empty"/>}<span>{textFor(lesson).title}</span><ChevronRight size={16}/></Link>
+        <Link to={premiumPath(course, 'quiz-' + lesson.id)} className="cr-row cr-test"><ListChecks size={16}/><span>{tr('Тест ', 'Quiz ')}<small>{lesson.questions.filter((_, i) => lesson.id + '-' + i in p.answers).length}/{lesson.questions.length} {tr('ответов', 'answered')}</small></span><ChevronRight size={16}/></Link>
       </div>)}
     </details>)}
   </article>
 }
 
-function ReadLesson({ course, lesson, store }: { course: CourseId, lesson: Lesson, store: PremiumProgress }) {
+function ReadLesson({ course, lesson: canonical, store }: { course: CourseId, lesson: Lesson, store: PremiumProgress }) {
+  const { tr, textFor } = usePaidText()
+  const lesson = textFor(canonical)
   const { progress } = useSyncExternalStore(store.subscribe, store.get)
   const [draft, setDraft] = useState('')
   const done = progress.done.includes(lesson.id)
-  const position = store.spec.lessons.indexOf(lesson) + 1
+  const position = store.spec.lessons.indexOf(canonical) + 1
   const week = premiumPreviews[course].find(w => w.lessons.some(l => l.id === lesson.id))
   function finish() {
     if (!done) store.save({ ...store.get().progress, done: [...store.get().progress.done, lesson.id] })
   }
   return <article className="cr-paper">
-    <div className="cr-between"><span className="cr-label">{week && 'Неделя ' + week.week}</span><span className="premium-position">Урок {position}/{store.spec.lessons.length}</span></div>
+    <div className="cr-between"><span className="cr-label">{week && tr('Неделя ', 'Week ') + week.week}</span><span className="premium-position">{tr('Урок ', 'Lesson ')}{position}/{store.spec.lessons.length}</span></div>
     <h1>{lesson.title}</h1>
     <p className="cr-intro">{lesson.intro}</p>
     <ol>{lesson.steps.map((step, i) => <li key={i}>{step}</li>)}</ol>
     <pre>{lesson.example}</pre>
     <section className="premium-recall">
-      <h2>Практика</h2>
+      <h2>{tr('Практика', 'Practice')}</h2>
       <p className="premium-preserve">{lesson.practice}</p>
-      <label htmlFor="premium-recall-draft">Сформулируй решение своими словами</label>
-      <textarea id="premium-recall-draft" value={draft} onChange={e => setDraft(e.target.value)} rows={4} placeholder="Как бы ты решил эту задачу?"/>
-      <small>Можно ответить вслух или использовать черновик. Черновик доступен в этом уроке до выхода.</small>
-      <details className="cr-review"><summary>Показать решение</summary>
+      <label htmlFor="premium-recall-draft">{tr('Сформулируй решение своими словами', 'Explain your solution in your own words')}</label>
+      <textarea id="premium-recall-draft" value={draft} onChange={e => setDraft(e.target.value)} rows={4} placeholder={tr('Как бы ты решил эту задачу?', 'How would you solve this problem?')}/>
+      <small>{tr('Можно ответить вслух или использовать черновик. Черновик доступен в этом уроке до выхода.', 'Answer aloud or use the draft field. Your draft is available until you leave this lesson.')}</small>
+      <details className="cr-review"><summary>{tr('Показать решение', 'Show solution')}</summary>
         <p className="premium-preserve">{lesson.solution}</p>
-        <p className="premium-position">Сравни ответы. Какие детали стоит запомнить?</p>
+        <p className="premium-position">{tr('Сравни ответы. Какие детали стоит запомнить?', 'Compare the answers. What details are worth remembering?')}</p>
       </details>
     </section>
-    <h2>Как объяснить на английском</h2>
-    <p>Попробуй объяснить идею без конспекта, затем сверься с примером.</p>
-    <details className="cr-review"><summary>Сверить ответ на английском</summary><p lang="en">{lesson.english}</p></details>
+    <h2>{tr('Как объяснить на английском', 'Explain it in your own words')}</h2>
+    <p>{tr('Попробуй объяснить идею без конспекта, затем сверься с примером.', 'Explain the idea from memory, then compare it with the example.')}</p>
+    <details className="cr-review"><summary>{tr('Сверить ответ на английском', 'Show a sample answer')}</summary><p lang="en">{lesson.english}</p></details>
     <div className="cr-actions">
-      <Link className="cr-btn" to={premiumPath(course, 'quiz-' + lesson.id)} onClick={finish}>{done ? 'Перейти к тесту' : 'Завершить урок и перейти к тесту'} <ArrowRight size={17}/></Link>
-      {done ? <span className="cr-done"><Check size={16}/> Пройдено</span> : <button className="cr-plain" onClick={finish}>Отметить пройденным</button>}
+      <Link className="cr-btn" to={premiumPath(course, 'quiz-' + lesson.id)} onClick={finish}>{done ? tr('Перейти к тесту', 'Go to quiz') : tr('Завершить урок и перейти к тесту', 'Complete lesson and take quiz')} <ArrowRight size={17}/></Link>
+      {done ? <span className="cr-done"><Check size={16}/> {tr('Пройдено', 'Completed')}</span> : <button className="cr-plain" onClick={finish}>{tr('Отметить пройденным', 'Mark as complete')}</button>}
     </div>
   </article>
 }
@@ -274,6 +302,7 @@ function optionOrder(questions: Question[]) {
 }
 
 function Quiz({ course, lesson, store }: { course: CourseId, lesson?: Lesson, store: PremiumProgress }) {
+  const { tr, textFor, questionText } = usePaidText()
   const { progress } = useSyncExternalStore(store.subscribe, store.get)
   const all = store.spec.questions.filter(q => !lesson || q.lesson.id === lesson.id)
   const wrong = (q: typeof all[number]) => q.key in progress.answers && progress.answers[q.key] !== q.correct
@@ -281,7 +310,8 @@ function Quiz({ course, lesson, store }: { course: CourseId, lesson?: Lesson, st
   const [index, setIndex] = useState(0)
   const [choice, setChoice] = useState<number | null>(null)
   const [orders, setOrders] = useState(() => optionOrder(all))
-  const q = queue[index]
+  const q = queue[index] && questionText(queue[index])
+  const title = lesson ? textFor(lesson).title : tr('Повторение ошибок', 'Review mistakes')
   const result = lesson ? all : queue
   const errors = result.filter(wrong)
   const score = result.filter(q => progress.answers[q.key] === q.correct).length
@@ -307,53 +337,55 @@ function Quiz({ course, lesson, store }: { course: CourseId, lesson?: Lesson, st
 
   const nextUnit = store.spec.next(progress)
   if (!q) return <article className="cr-paper">
-    <p className="cr-label">{lesson?.title ?? 'Повторение ошибок'}</p>
+    <p className="cr-label">{title}</p>
     <div className="premium-result">
       <div className="premium-score">{result.length ? <>{Math.round(score / result.length * 100)}<small>%</small></> : <CircleCheck size={34}/>}</div>
-      <div><h1>{result.length ? `Верно ${score} из ${result.length}` : 'Ошибок пока нет'}</h1>
-        <p>{errors.length ? 'Разбери вопросы, где ошибся, и попробуй снова.' : 'Отлично! Все ответы верны. Можно продолжать обучение.'}</p>
+      <div><h1>{result.length ? (tr('Верно ', 'Correct: ') + String(score) + tr(' из ', ' of ') + String(result.length)) : tr('Ошибок пока нет', 'No mistakes yet')}</h1>
+        <p>{errors.length ? tr('Разбери вопросы, где ошибся, и попробуй снова.', 'Discuss the questions where you made a mistake and try again.') : tr('Отлично! Все ответы верны. Можно продолжать обучение.', 'All the answers are correct. We can keep learning.')}</p>
       </div>
     </div>
     <div className="cr-actions">
-      {!!errors.length && <button className="cr-btn" onClick={() => reset(true)}>Повторить ошибки · {errors.length} <RotateCw size={16}/></button>}
-      {lesson && <button className="cr-btn cr-light" onClick={() => reset(false)}>Пройти заново</button>}
-      {nextUnit && nextUnit !== 'review' && <Link className={errors.length ? 'cr-plain' : 'cr-btn'} to={premiumPath(course, nextUnit)}>Продолжить курс <ArrowRight size={16}/></Link>}
-      <Link className="cr-plain" to={premiumPath(course)}>К программе <ArrowRight size={16}/></Link>
+      {!!errors.length && <button className="cr-btn" onClick={() => reset(true)}>{tr('Повторить ошибки · ', 'Retry missed questions · ')}{errors.length} <RotateCw size={16}/></button>}
+      {lesson && <button className="cr-btn cr-light" onClick={() => reset(false)}>{tr('Пройти заново', 'Retake quiz')}</button>}
+      {nextUnit && nextUnit !== 'review' && <Link className={errors.length ? 'cr-plain' : 'cr-btn'} to={premiumPath(course, nextUnit)}>{tr('Продолжить курс ', 'Continue course ')}<ArrowRight size={16}/></Link>}
+      <Link className="cr-plain" to={premiumPath(course)}>{tr('К программе ', 'Back to syllabus ')}<ArrowRight size={16}/></Link>
     </div>
-    {result.map(item => <details className="cr-review" key={item.key} open={wrong(item)}>
-      <summary>{progress.answers[item.key] === item.correct ? 'Верно' : 'Ошибка'} · {item.ask}</summary>
-      {wrong(item) && <p>Твой ответ - {item.options[progress.answers[item.key]]}</p>}
-      <p><strong>Верный ответ - {item.options[item.correct]}</strong></p>
+    {result.map(questionText).map(item => <details className="cr-review" key={item.key} open={wrong(item)}>
+      <summary>{progress.answers[item.key] === item.correct ? tr('Верно', 'Correct') : tr('Ошибка', 'Mistake')} · {item.ask}</summary>
+      {wrong(item) && <p>{tr('Твой ответ - ', 'Your answer: ')}{item.options[progress.answers[item.key]]}</p>}
+      <p><strong>{tr('Верный ответ - ', 'Correct answer: ')}{item.options[item.correct]}</strong></p>
       <p>{item.why}</p>
       <Link to={premiumPath(course, item.lesson.id)}>{item.lesson.title}</Link>
     </details>)}
   </article>
   return <article className="cr-paper" aria-live="polite">
-    <div className="cr-between"><span className="cr-label">{lesson?.title ?? 'Повторение ошибок'}</span><span>{index + 1} / {queue.length}</span></div>
-    {lesson && queue.length !== all.length && <p className="premium-position">Вопросы в этой попытке · {queue.length} из {all.length}</p>}
-    <progress value={index + Number(choice !== null)} max={queue.length} aria-label="Ответы на вопросы"/>
+    <div className="cr-between"><span className="cr-label">{title}</span><span>{index + 1} / {queue.length}</span></div>
+    {lesson && queue.length !== all.length && <p className="premium-position">{tr('Вопросы в этой попытке · ', 'Questions in this attempt · ')}{queue.length} {tr('из ', 'of ')}{all.length}</p>}
+    <progress value={index + Number(choice !== null)} max={queue.length} aria-label={tr('Ответы на вопросы', 'Quiz progress')}/>
     <h1 className="cr-question">{q.ask}</h1>
     <div className="cr-choices">
       {orders.get(q.key)?.map((n, position) => {
         const right = choice !== null && n === q.correct
         const wrongChoice = choice === n && !right
         return <button key={n} disabled={choice !== null} className={right ? 'right' : wrongChoice ? 'wrong' : ''} onClick={() => answer(n)}>
-          <span>{String.fromCharCode(65 + position)}</span>{q.options[n]}{right && <Check size={18} aria-label="Верный ответ"/>}{wrongChoice && <X size={18} aria-label="Ошибка"/>}
+          <span>{String.fromCharCode(65 + position)}</span>{q.options[n]}{right && <Check size={18} aria-label={tr('Верный ответ', 'Right answer.')}/>}{wrongChoice && <X size={18} aria-label={tr('Ошибка', 'Mistake')}/>}
         </button>
       })}
     </div>
     {choice !== null && <div className={'premium-feedback ' + (choice === q.correct ? 'premium-feedback-correct' : 'premium-feedback-wrong')}>
       <div role="status">
-      <p><strong>{choice === q.correct ? 'Верно. ' : 'Правильный ответ - ' + q.options[q.correct] + '. '}</strong>{q.why}</p>
+      <p><strong>{choice === q.correct ? tr('Верно. ', 'Correct: ') : tr('Правильный ответ - ', 'The correct answer is ') + q.options[q.correct] + '. '}</strong>{q.why}</p>
       </div>
       <button className="cr-btn" onClick={() => { setChoice(null); setIndex(index + 1); window.scrollTo(0, 0) }}>
-        {index + 1 === queue.length ? 'Результаты' : 'Следующий вопрос'} <ArrowRight size={17}/>
+        {index + 1 === queue.length ? tr('Результаты', 'Results') : tr('Следующий вопрос', 'Next question')} <ArrowRight size={17}/>
       </button>
     </div>}
   </article>
 }
 
-function Study({ course, userId, weeks, unit }: { course: CourseId, userId: number, weeks: Week[], unit?: string }) {
+function Study({ course, userId, weeks, englishWeeks, unit }: { course: CourseId, userId: number, weeks: Week[], englishWeeks?: Week[], unit?: string }) {
+  const { english, tr } = useLearningLanguage()
+  const englishLessons = useMemo(() => englishWeeks && new Map(englishWeeks.flatMap(week => week.lessons.map(lesson => [lesson.id, lesson]))), [englishWeeks])
   const [store] = useState(() => new PremiumProgress(course, userId, weeks))
   const { phase, refresh, temporary, progress } = useSyncExternalStore(store.subscribe, store.get)
   const lesson = store.spec.lessons.find(item => item.id === unit)
@@ -378,37 +410,39 @@ function Study({ course, userId, weeks, unit }: { course: CourseId, userId: numb
     if (unit && validUnit && active) store.visit(unit)
   }, [unit, validUnit, active, store])
   if (!validUnit) return <Navigate to={premiumPath(course)} replace/>
-  if (phase === 'loading') return <p role="status">Загружаем прогресс…</p>
-  if (phase === 'expired') return <article className="cr-paper"><h1>Проверьте доступ</h1><p>Сеанс завершён или доступ изменился.</p><a className="cr-btn" href={premiumPath(course)}>Обновить страницу</a></article>
-  return <>
+  if (phase === 'loading') return <p role="status">{tr('Загружаем прогресс…', 'Loading progress…')}</p>
+  if (phase === 'expired') return <article className="cr-paper"><h1>{tr('Проверьте доступ', 'Check access.')}</h1><p>{tr('Сеанс завершён или доступ изменился.', 'The session is over or access has changed.')}</p><a className="cr-btn" href={premiumPath(course)}>{tr('Обновить страницу', 'Update the page')}</a></article>
+  return <EnglishLessons.Provider value={englishLessons}>
+    {english && !englishWeeks && <p lang="en">The English translation is temporarily unavailable. This lesson is in Russian.</p>}
     <div className="cr-sync cr-sync-narrow">
-      {phase === 'saved' && <span><Check size={15}/> Сохранено в аккаунте</span>}
-      {phase === 'saving' && <span>Сохраняем прогресс…</span>}
-      {phase === 'offline' && <span role="alert">Нет связи. <button onClick={store.reload}>Повторить</button></span>}
-      {temporary && phase !== 'saved' && <span role="alert">Не удалось сохранить копию в этом браузере.</span>}
+      {phase === 'saved' && <span><Check size={15}/> {tr('Сохранено в аккаунте', 'Saved in the account.')}</span>}
+      {phase === 'saving' && <span>{tr('Сохраняем прогресс…', 'Keeping the progress...')}</span>}
+      {phase === 'offline' && <span role="alert">{tr('Нет связи. ', 'Connection lost. ')}<button onClick={store.reload}>{tr('Повторить', 'Retry')}</button></span>}
+      {temporary && phase !== 'saved' && <span role="alert">{tr('Не удалось сохранить копию в этом браузере.', 'It was not possible to save a copy in this browser.')}</span>}
     </div>
     <div className="cr-game-slot"><GameSummary compact={!!(lesson || quizLesson || unit === 'review')} refreshKey={phase+':'+progress.done.length+':'+JSON.stringify(progress.answers)}/></div>
     {lesson ? <ReadLesson key={lesson.id} course={course} lesson={lesson} store={store}/>
       : quizLesson || unit === 'review' ? <Quiz key={(unit || '') + ':' + refresh} course={course} lesson={quizLesson} store={store}/>
         : <CourseOverview course={course} weeks={weeks} store={store} week={unit}/>}
-  </>
+  </EnglishLessons.Provider>
 }
 
 function PaidContent({ course, userId, unit, onForbidden }: { course: CourseId, userId: number, unit?: string, onForbidden: () => Promise<void> }) {
-  const [weeks, setWeeks] = useState<Week[]>()
+  const { tr } = useLearningLanguage()
+  const [content, setContent] = useState<{weeks: Week[], englishWeeks?: Week[]}>()
   const [error, setError] = useState('')
   const [revision, setRevision] = useState(0)
   useEffect(() => {
     const controller = new AbortController()
-    paidApi<{ weeks: Week[] }>(course + '/content', 'GET', undefined, controller.signal).then(data => {
+    paidApi<{ weeks: Week[], englishWeeks?: Week[] }>(course + '/content', 'GET', undefined, controller.signal).then(data => {
       if (!controller.signal.aborted) {
-        if (!Array.isArray(data.weeks) || !data.weeks.length) throw new Error('Материалы курса пока недоступны')
-        setWeeks(data.weeks)
+        if (!Array.isArray(data.weeks) || !data.weeks.length) throw new Error(tr('Материалы курса пока недоступны', 'Course materials are not yet available'))
+        setContent(data)
       }
     }).catch(e => {
       if (!controller.signal.aborted) {
-        setWeeks(undefined)
-        setError(e instanceof Error ? e.message : 'Не удалось загрузить материалы')
+        setContent(undefined)
+        setError(e instanceof Error ? e.message : tr('Не удалось загрузить материалы', 'We were unable to download the materials.'))
         if (e instanceof ApiError && [401, 403].includes(e.status)) void onForbidden()
       }
     })
@@ -416,18 +450,20 @@ function PaidContent({ course, userId, unit, onForbidden }: { course: CourseId, 
     // The content belongs to this keyed account/course. Do not re-fetch when navigating lessons.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [course, userId, revision])
-  if (weeks) return <Study course={course} userId={userId} weeks={weeks} unit={unit}/>
-  return error ? <div role="alert">{error} <button className="cr-plain" onClick={() => { setError(''); setRevision(v => v + 1) }}>Повторить</button></div> : <p role="status">Загружаем материалы…</p>
+  if (content) return <Study course={course} userId={userId} {...content} unit={unit}/>
+  return error ? <div role="alert">{error} <button className="cr-plain" onClick={() => { setError(''); setRevision(v => v + 1) }}>{tr('Повторить', 'Retry')}</button></div> : <p role="status">{tr('Загружаем материалы…', 'Loading course materials…')}</p>
 }
 
 function CurrentPremium({ course, unit, userId }: { course: CourseId, unit?: string, userId?: number }) {
+  const { english, tr } = useLearningLanguage()
   const access = useAccess(course, userId)
   const { data } = access
-  return <main className="cr">
+  return <main className="cr" lang={english ? 'en' : 'ru'}>
+    <div className="cr-language-bar cr-language-bar-narrow"><CourseLanguage/></div>
     <div className="cr-read">
       <nav className="cr-nav cr-between">
-        <Link to={'/courses/' + course}><ArrowLeft size={18}/> К курсу</Link>
-        {unit && <Link to={premiumPath(course)}>Недели 3-10</Link>}
+        <Link to={'/courses/' + course}><ArrowLeft size={18}/> {tr('К курсу', 'On course.')}</Link>
+        {unit && <Link to={premiumPath(course)}>{tr('Недели 3-10', 'Weeks 3-10')}</Link>}
       </nav>
       {data?.access && userId
         ? <PaidContent course={course} userId={userId} unit={unit} onForbidden={access.refresh}/>
@@ -437,11 +473,12 @@ function CurrentPremium({ course, unit, userId }: { course: CourseId, unit?: str
 }
 
 export default function PremiumPage() {
+  const { tr } = useLearningLanguage()
   const { course, unit } = useParams<{ course: string, unit: string }>()
   const { user, loading } = useAuth()
   const valid = isPublicCourse(course as CourseId)
-  usePageTitle(valid ? courseName(course as CourseId) + ' · Полный курс' : 'Полный курс')
+  usePageTitle(valid ? tr(courseName(course as CourseId), course === 'oss' ? 'Operating System Security' : 'Cryptography') + tr(' · Полный курс', ' • Complete course') : tr('Полный курс', 'Full course'))
   if (!valid) return <Navigate to="/" replace/>
-  if (loading) return <main className="cr" role="status">Проверяем аккаунт…</main>
+  if (loading) return <main className="cr" role="status">{tr('Проверяем аккаунт…', 'Checking your account…')}</main>
   return <CurrentPremium key={course + ':' + (user?.id ?? 'guest')} course={course as CourseId} unit={unit} userId={user?.id}/>
 }

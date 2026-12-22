@@ -149,3 +149,31 @@
 
 .cr-game-slot { margin: 0 0 24px; }
 @media(max-width:800px) { .cr-game-slot { margin-bottom: 16px; } }
+
+.cr-language {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid #dad8d1;
+  border-radius: 11px;
+  background: #fff;
+}
+.cr-language button {
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 8px;
+  color: #515965;
+  font-size: .875rem;
+  font-weight: 650;
+}
+.cr-language button:hover { background: #f0f4ff; }
+.cr-language button[aria-pressed="true"] { color: #0038c8; background: #e8efff; }
+.cr-language-bar {
+  display: flex;
+  justify-content: flex-end;
+  max-width: 1100px;
+  margin-inline: auto;
+  margin-bottom: 12px;
+}
+.cr-language-bar-narrow { max-width: 790px; }

@@ -39,3 +39,42 @@ export const outcomes: Record<CourseId, { goal: string, highlights: string[], we
     ],
   },
 }
+
+export const englishOutcomes: typeof outcomes = {
+  oss: {
+    goal: 'From detecting attacks to hardening the OS',
+    highlights: [
+      'Read system logs and reconstruct an incident.',
+      'Apply access controls, process isolation and memory protection.',
+      'Inspect network services and choose appropriate OS defenses.',
+    ],
+    weeks: [
+      'Read system logs and identify related events.',
+      'Plan incident response, preserve evidence and verify recovery.',
+      'Choose user privileges and access control policies.',
+      'Explain how to protect data, connections and credentials.',
+      'Understand process isolation and memory protection.',
+      'Check file ownership, permissions and ACLs.',
+      'Identify exposed services and assess firewall rules.',
+      'Prioritize fixes and verify secure configuration.',
+    ],
+  },
+  cryptography: {
+    goal: 'From encrypting a message to securing a payment',
+    highlights: [
+      'Explain AES, RSA, key agreement and message authentication.',
+      'Verify file integrity, digital signatures and certificates.',
+      'Explain HTTPS and how to prevent duplicate payments.',
+    ],
+    weeks: [
+      'Explain block encryption and the key lifecycle.',
+      'Understand authenticated encryption and protected context.',
+      'Explain key agreement and session key derivation.',
+      'Identify the roles of RSA keys and explain hybrid encryption.',
+      'Distinguish hashing, HMAC and source verification.',
+      'Explain signature verification and how signatures bind context.',
+      'Explain HTTPS connection setup and certificate trust.',
+      'Identify replay scenarios and explain payment state checks.',
+    ],
+  },
+}

@@ -25,6 +25,7 @@ export type DailyQuestion = {
   answer: number | null
   correct?: number
   explanation?: string
+  en?: {ask: string; options: string[]; explanation?: string}
 }
 
 export type GameState = {

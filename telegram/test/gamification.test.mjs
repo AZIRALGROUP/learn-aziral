@@ -95,11 +95,19 @@ test('mixed daily challenge hides solutions, saves answers, pays bonuses once an
   assert.equal(first.day,'2026-01-01');assert.equal(first.resetAt,begin+1000);
   assert.equal(first.challenge.questions.length,5);
   assert.equal(new Set(first.challenge.questions.map(q=>q.course)).size,2);
-  for(const q of first.challenge.questions) {assert.equal(q.answer,null);assert.equal('correct' in q,false);assert.equal('explanation' in q,false);}
+  for(const q of first.challenge.questions) {
+    assert.equal(q.answer,null);
+    assert.equal('correct' in q,false);
+    assert.equal('explanation' in q,false);
+    assert.ok(q.en.ask);
+    assert.equal(q.en.options.length,q.options.length);
+    assert.equal('explanation' in q.en,false);
+  }
   let result=submit(first,0);
   assert.equal(result.challenge.correct,1);assert.equal(result.challenge.answered,1);
   assert.equal(result.xp,55);assert.equal(result.streak,1);
-  assert.ok(result.challenge.questions[0].explanation);assert.equal(typeof result.challenge.questions[0].correct,'number');
+  assert.ok(result.challenge.questions[0].explanation);
+  assert.ok(result.challenge.questions[0].en.explanation);assert.equal(typeof result.challenge.questions[0].correct,'number');
   assert.deepEqual(createStore(options).handle(1,'GET','/gamification'),result);
   assert.equal(submit(first,0).xp,55);
   assert.throws(()=>submit(first,0,false),{status:409});

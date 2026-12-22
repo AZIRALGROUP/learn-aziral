@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { LanguageSwitcher } from "./LanguageSwitcher";
+import { useLearningLanguage } from "../../learning/language";
 
 const MAIN_SITE = import.meta.env.VITE_MAIN_SITE_URL || "https://aziral.com";
 
@@ -14,6 +15,7 @@ const HIDDEN_ROUTES = ["/learn", "/build", "/instructor/tests"];
 
 export function Navbar() {
   const { user, logout } = useAuth();
+  const { tr } = useLearningLanguage();
   const location = useLocation();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -54,11 +56,11 @@ export function Navbar() {
   if (HIDDEN_ROUTES.some(r => location.pathname === r || location.pathname.includes(r + "/") || location.pathname.endsWith(r))) return null;
 
   const navLinks = [
-    { label: "Каталог",         href: "/",          icon: BookOpen,       desc: "Курсы и обучение" },
-    { label: "Задания",         href: "/learning-game", icon: Trophy, desc: "Ежедневные задания и достижения" },
-    { label: "Создание тестов", href: "/study",     icon: ClipboardList,  desc: "Все доступные тесты" },
-    { label: "Инструкторам",    href: "/instructor", icon: GraduationCap,  desc: "Создавайте курсы и тесты" },
-    ...(user?.role === "admin" ? [{label:"Оплата курсов",href:"/course-payments",icon:CreditCard,desc:"Заявки и подтверждение платежей"}] : []),
+    { label: tr("Каталог", "Catalog"),         href: "/",          icon: BookOpen,       desc: tr("Курсы и обучение", "Courses and learning") },
+    { label: tr("Задания", "Daily challenges"),         href: "/learning-game", icon: Trophy, desc: tr("Ежедневные задания и достижения", "Daily challenges and achievements") },
+    { label: tr("Создание тестов", "Quizzes"), href: "/study",     icon: ClipboardList,  desc: tr("Все доступные тесты", "Browse all quizzes") },
+    { label: tr("Инструкторам", "Instructors"),    href: "/instructor", icon: GraduationCap,  desc: tr("Создавайте курсы и тесты", "Create courses and quizzes") },
+    ...(user?.role === "admin" ? [{label:tr("Оплата курсов", "Course payments"),href:"/course-payments",icon:CreditCard,desc:tr("Заявки и подтверждение платежей", "Orders and payment confirmation")}] : []),
   ];
 
   const isActive = (href: string) =>
@@ -125,7 +127,7 @@ export function Navbar() {
               <button
                 onClick={() => setDropdownOpen(v => !v)}
                 className="flex items-center gap-2 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl hover:bg-[#EDEAE4] transition-colors"
-                aria-label="Меню профиля"
+                aria-label={tr("Меню профиля", "Profile menu")}
               >
                 <div className="w-8 h-8 rounded-lg overflow-hidden shrink-0">
                   {user.avatar
@@ -158,20 +160,20 @@ export function Navbar() {
                     to="/profile"
                     className="flex items-center gap-2.5 px-3 py-2.5 text-sm text-[#3A3A3A] hover:bg-[#F5F3EE] transition-colors"
                   >
-                    <User className="w-4 h-4 text-[#6B6B6B]" /> Мой профиль
+                    <User className="w-4 h-4 text-[#6B6B6B]" /> {tr("Мой профиль", "My profile")}
                   </Link>
                   <Link
                     to="/instructor"
                     className="flex items-center gap-2.5 px-3 py-2.5 text-sm text-[#3A3A3A] hover:bg-[#F5F3EE] transition-colors"
                   >
                     <GraduationCap className="w-4 h-4 text-[#6B6B6B]" />
-                    {user.role === "instructor" || user.role === "admin" ? "Кабинет инструктора" : "Мои тесты"}
+                    {user.role === "instructor" || user.role === "admin" ? tr("Кабинет инструктора", "Instructor dashboard") : tr("Мои тесты", "My quizzes")}
                   </Link>
                   <button
                     onClick={handleLogout}
                     className="w-full flex items-center gap-2.5 px-3 py-2.5 text-sm text-red-500 hover:bg-red-50 transition-colors border-t border-[#F0EEE9] mt-1"
                   >
-                    <LogOut className="w-4 h-4" /> Выйти
+                    <LogOut className="w-4 h-4" /> {tr("Выйти", "Sign out")}
                   </button>
                 </div>
               )}
@@ -181,7 +183,7 @@ export function Navbar() {
               onClick={handleLogin}
               className="px-3 sm:px-4 py-2 bg-[#0047FF] text-white rounded-xl text-sm font-medium hover:bg-[#0038CC] transition-colors shadow-sm shadow-[#0047FF]/20"
             >
-              Войти
+              {tr("Войти", "Sign in")}
             </button>
           )}
 
@@ -189,7 +191,7 @@ export function Navbar() {
           <button
             onClick={() => setMobileOpen(v => !v)}
             className="lg:hidden p-2 rounded-xl hover:bg-[#EDEAE4] transition-colors text-[#3A3A3A]"
-            aria-label="Меню"
+            aria-label={tr("Меню", "Menu")}
           >
             {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -236,7 +238,7 @@ export function Navbar() {
                       <p className="text-xs text-[#8A8A8A] truncate">{link.desc}</p>
                     </div>
                     {active && (
-                      <span className="text-[10px] font-bold text-[#0047FF] uppercase tracking-wide">сейчас</span>
+                      <span className="text-[10px] font-bold text-[#0047FF] uppercase tracking-wide">{tr("сейчас", "current")}</span>
                     )}
                   </Link>
                 );
@@ -254,7 +256,7 @@ export function Navbar() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="font-medium text-sm text-[#0A0A0A]">aziral.com</p>
-                  <p className="text-xs text-[#8A8A8A] truncate">Главный сайт</p>
+                  <p className="text-xs text-[#8A8A8A] truncate">{tr("Главный сайт", "Main website")}</p>
                 </div>
               </a>
 

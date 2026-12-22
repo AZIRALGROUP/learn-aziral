@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { useTranslation } from "react-i18next";
-import { isPublicCourse, matchingPublicCourses, type Course } from "../../learning/publicCourses";
+import { englishCourseCopy, isPublicCourse, matchingPublicCourses, type Course } from "../../learning/publicCourses";
 
 /* ─────────────────────────────────────────────────────────
    Constants
@@ -76,7 +76,8 @@ function SkeletonCard() {
    CourseCard
 ───────────────────────────────────────────────────────── */
 function CourseCard({ course, index }: { course: Course; index: number }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const copy = i18n.language === "en" && isPublicCourse(course.id) ? englishCourseCopy[course.id] : course;
   const cat   = CATS.find(c => c.value === course.category) || CATS[0];
   const lvlCls = LEVEL_COLOR[course.level] || LEVEL_COLOR.beginner;
   const CoverIcon = course.id === "oss" ? ShieldCheck : KeyRound;
@@ -102,7 +103,7 @@ function CourseCard({ course, index }: { course: Course; index: number }) {
                 <CoverIcon className="w-20 h-20 text-white" strokeWidth={1.4} aria-hidden="true"/>
               </div>
             ) : course.image ? (
-              <img src={course.image} alt={course.title} loading="lazy"
+              <img src={course.image} alt={copy.title} loading="lazy"
                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
             ) : (
               <div className={`w-full h-full ${cat.bg} flex items-center justify-center`}>
@@ -151,10 +152,10 @@ function CourseCard({ course, index }: { course: Course; index: number }) {
           </div>
 
           <h3 className="text-[#0A0A0A] font-semibold text-sm leading-snug mb-1.5 group-hover:text-[#0038CC] transition-colors line-clamp-2 flex-1">
-            {course.title}
+            {copy.title}
           </h3>
 
-          <p className="text-[#6B6B6B] text-xs line-clamp-2 mb-3 leading-relaxed">{course.description}</p>
+          <p className="text-[#6B6B6B] text-xs line-clamp-2 mb-3 leading-relaxed">{copy.description}</p>
 
           {isTrial ?
             <div className="mt-auto flex flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-xl bg-[#F5F3EE] px-3 py-2.5">
@@ -168,7 +169,7 @@ function CourseCard({ course, index }: { course: Course; index: number }) {
                 <span className="flex items-center gap-1"><BookOpen className="w-3 h-3" /> {course.lessons_count} {t("courses.lessons")}</span>
               )}
               {course.duration && (
-                <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> {course.duration}</span>
+                <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> {copy.duration}</span>
               )}
             </div>
             <span className="truncate max-w-[90px] text-[#8A8A8A]">{course.instructor_name}</span>

@@ -1,5 +1,6 @@
 const {createHash} = require('node:crypto');
 const {dailyQuestions} = require('./gameQuestions.cjs');
+const englishQuestions = require('./gameQuestions.en.json');
 
 const DAY = 86400000;
 const OFFSET = 5 * 3600000;
@@ -141,10 +142,17 @@ module.exports = function createGamification({db,clock=Date.now}) {
     const {day,number,daily,xp,streak,bestStreak}=settle(userId,now);
     const earned=new Map(db.prepare('SELECT achievement,earned_at FROM learn_game_achievements WHERE user_id=?').all(userId).map(row=>[row.achievement,row.earned_at]));
     const answers=new Map(daily.answers.map(row=>[row.question_id,row.answer]));
-    const questions=challenge(day).map(({id,course,ask,options,correct,explanation})=>({
-      id,course,ask,options,answer:answers.get(id)??null,
-      ...(answers.has(id)?{correct,explanation}:{}),
-    }));
+    const questions=challenge(day).map(({id,course,ask,options,correct,explanation})=>{
+      const answered=answers.has(id);
+      const english=englishQuestions[id];
+      return {
+        id,course,ask,options,answer:answers.get(id)??null,
+        ...(answered?{correct,explanation}:{}),
+        ...(english && english.options.length===options.length?{
+          en:{ask:english.ask,options:english.options,...(answered?{explanation:english.explanation}:{})},
+        }:{}),
+      };
+    });
     return {userId,xp,level:Math.floor(xp/LEVEL_XP)+1,levelXp:xp%LEVEL_XP,nextLevelXp:LEVEL_XP,
       streak,bestStreak,day,resetAt:(number+1)*DAY-OFFSET,tasks:daily.tasks,
       achievements:badges.map(({id,title,description})=>({id,title,description,earnedAt:earned.get(id)??null})),

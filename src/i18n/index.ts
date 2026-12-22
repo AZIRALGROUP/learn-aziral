@@ -93,4 +93,11 @@ i18n
     },
   });
 
+function updateDocumentLanguage(language: string) {
+  if (typeof document !== 'undefined') document.documentElement.lang = language === 'kz' ? 'kk' : language
+}
+
+updateDocumentLanguage(i18n.language || 'ru')
+i18n.on('languageChanged', updateDocumentLanguage)
+
 export default i18n;

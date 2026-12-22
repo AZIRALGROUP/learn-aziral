@@ -1,3 +1,4 @@
+import { useLearningLanguage } from '../language'
 import { useState } from 'react'
 import { Check, Lightbulb, RotateCcw } from 'lucide-react'
 import type { Lesson } from '../lesson'
@@ -56,8 +57,23 @@ const challenges: Record<string, Challenge> = {
   },
 }
 
+const englishPractice: Record<string, Pick<Challenge, 'choices' | 'hint' | 'placeholder'>> = {
+  cia: {choices:['Confidentiality','Integrity','Availability'], hint:'Can you still open the file if you have the key?'},
+  keys: {choices:['Yes, if the algorithm is unknown','No, the observer would get the key','Yes, if the message is short'], hint:'Could the observer decrypt the message after reading the key?'},
+  auth: {choices:['Yes, the tag proves the author’s identity','Yes, if the tag is long','No, either person could have made the tag'], hint:'Both participants can compute the same tag.'},
+  ascii: {placeholder:'Three weights separated by spaces', hint:'Compare 01001111 and 01000001. Find the three columns that changed.'},
+  xor: {placeholder:'Four bits', hint:'Equal bits give 0. Different bits give 1. Compare each column.'},
+  mod: {placeholder:'Remainder and letter', hint:'Find the greatest multiple of 26 that does not exceed 100. A has index 0.'},
+  caesar: {placeholder:'Ciphertext', hint:'Add three to each letter. Wrap from Z back to A.'},
+  affine: {choices:['Yes, the two inputs give different results','No, both inputs give 8'], hint:'Calculate (13 × 0 + 8) mod 26 and (13 × 2 + 8) mod 26.'},
+  substitution: {choices:['Only XYYZ fits','Only XYZZ fits','Both fit'], hint:'The second and third letters in BOOK are identical. Where must the ciphertext repeat?'},
+  vigenere: {placeholder:'Ciphertext', hint:'Repeat BC to get three letters. The shifts are 1, 2 and 1.'},
+}
+
 export function Recall({ lesson }: { lesson: Lesson }) {
-  const challenge = challenges[lesson.id]
+  const { english, tr } = useLearningLanguage()
+  const original = challenges[lesson.id]
+  const challenge = original && english ? {...original, ...englishPractice[lesson.id]} : original
   const [response, setResponse] = useState('')
   const [selected, setSelected] = useState<number | null>(null)
   const [outcome, setOutcome] = useState<'correct' | 'incorrect' | null>(null)
@@ -77,28 +93,27 @@ export function Recall({ lesson }: { lesson: Lesson }) {
   }
   return <section className="crypto-recall" aria-labelledby="crypto-recall-title">
     <div className="cl-recall-header">
-      <span className="cr-label">Практика · самопроверка</span>
-      {outcome === 'correct' && <span className="cl-solved"><Check size={16}/> Решено</span>}
+      <span className="cr-label">{tr('Практика · самопроверка', 'Practice · self-testing')}</span>
+      {outcome === 'correct' && <span className="cl-solved"><Check size={16}/> {tr('Решено', 'Solved')}</span>}
     </div>
-    <h2 id="crypto-recall-title">Твой ход</h2>
+    <h2 id="crypto-recall-title">{tr('Твой ход', 'Your turn')}</h2>
     <p>{lesson.practice}</p>
     <form onSubmit={verify}>
-      {challenge.choices ? <div className="cl-recall-options" role="group" aria-label="Выбери свой ответ">
+      {challenge.choices ? <div className="cl-recall-options" role="group" aria-label={tr('Выбери свой ответ', 'Choose your answer.')}>
         {challenge.choices.map((option, i) => <button type="button" key={option}
           aria-pressed={selected === i} disabled={done} onClick={() => { setSelected(i); setOutcome(null) }}>
           {option}
         </button>)}
-      </div> : <label className="cl-recall-field">Твой ответ
-        <input value={response} onChange={e => { setResponse(e.target.value); setOutcome(null) }}
+      </div> : <label className="cl-recall-field">{tr('Твой ответ\n        ', 'Your answer.\n        ')}<input value={response} onChange={e => { setResponse(e.target.value); setOutcome(null) }}
           placeholder={challenge.placeholder} autoComplete="off" autoCapitalize="characters" spellCheck={false} disabled={done}/>
       </label>}
-      {outcome === 'incorrect' && <p className="cl-recall-feedback cl-recall-incorrect" role="status">Пока не получилось. Проверь ход решения или воспользуйся подсказкой.</p>}
-      {done && <div className="cl-recall-feedback" role="status"><strong>{outcome === 'correct' ? 'Верно!' : 'Разбор решения'}</strong><p>{lesson.solution}</p></div>}
+      {outcome === 'incorrect' && <p className="cl-recall-feedback cl-recall-incorrect" role="status">{tr('Пока не получилось. Проверь ход решения или воспользуйся подсказкой.', 'Check the progress of the decision or use a hint.')}</p>}
+      {done && <div className="cl-recall-feedback" role="status"><strong>{outcome === 'correct' ? tr('Верно!', 'Right!') : tr('Разбор решения', 'Discussion of decision')}</strong><p>{lesson.solution}</p></div>}
       <div className="cl-recall-actions">
-        {done ? <button type="button" className="cr-plain" onClick={retry}><RotateCcw size={16}/> Попробовать снова</button> : <>
-          <button className="cr-btn" type="submit" disabled={!canCheck}>Проверить ответ</button>
-          <button type="button" className="cr-plain" aria-expanded={hint} onClick={() => setHint(!hint)}><Lightbulb size={16}/> Подсказка</button>
-          <button type="button" className="cr-plain cl-reveal" onClick={() => setReveal(true)}>Показать решение</button>
+        {done ? <button type="button" className="cr-plain" onClick={retry}><RotateCcw size={16}/> {tr('Попробовать снова', 'Try again.')}</button> : <>
+          <button className="cr-btn" type="submit" disabled={!canCheck}>{tr('Проверить ответ', 'Check answer')}</button>
+          <button type="button" className="cr-plain" aria-expanded={hint} onClick={() => setHint(!hint)}><Lightbulb size={16}/> {tr('Подсказка', 'Hint')}</button>
+          <button type="button" className="cr-plain cl-reveal" onClick={() => setReveal(true)}>{tr('Показать решение', 'Show solution')}</button>
         </>}
       </div>
       {hint && !done && <p className="cl-recall-hint">{challenge.hint}</p>}

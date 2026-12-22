@@ -1,9 +1,13 @@
 import { useState } from 'react'
 import { ArrowRight, Check, CheckCircle2, FileSearch, RotateCcw, X } from 'lucide-react'
 import { incidents } from './labs'
+import { useLearningLanguage } from '../language'
+import { localizeIncident } from './en-content'
 
 export function IncidentLab({ topic }: { topic: string }) {
-  const incident = incidents[topic]
+  const {english,tr}=useLearningLanguage()
+  const original = incidents[topic]
+  const incident = original && english ? localizeIncident(topic, original) : original
   const [stage, setStage] = useState(0)
   const [choice, setChoice] = useState<number | null>(null)
   const [tried, setTried] = useState<number[]>([])
@@ -40,25 +44,25 @@ export function IncidentLab({ topic }: { topic: string }) {
 
   return <section className="oss-lab" aria-label={incident.title}>
     <div className="oss-lab-head">
-      <span><FileSearch size={17}/> Разбор инцидента</span>
-      <span>{scenario ? 'Решение ' + (stage + 1) + ' из ' + incident.stages.length : 'Завершено'}</span>
+      <span><FileSearch size={17}/>{tr(' Разбор инцидента', ' Incident walkthrough')}</span>
+      <span>{scenario ? tr('Решение ', 'Decision ') + (stage + 1) + tr(' из ', ' of ') + incident.stages.length : tr('Завершено', 'Complete')}</span>
     </div>
     <h2>{incident.title}</h2>
     <p>{incident.mission}</p>
-    <div className="oss-lab-progress" role="progressbar" aria-label="Этапы практикума"
+    <div className="oss-lab-progress" role="progressbar" aria-label={tr('Этапы практикума', 'Simulation stages')}
       aria-valuemin={0} aria-valuemax={incident.stages.length} aria-valuenow={Math.min(stage, incident.stages.length)}>
       {incident.stages.map((_, i) => <span key={i} className={i < stage ? 'complete' : i === stage ? 'active' : ''}/>)}
     </div>
     {scenario ? <>
       <div className="oss-evidence">
-        <div><span className="oss-signal"/> Материалы дела <small>СИМУЛЯЦИЯ</small></div>
+        <div><span className="oss-signal"/>{tr(' Материалы дела ', ' Case evidence ')}<small>{tr('СИМУЛЯЦИЯ', 'SIMULATION')}</small></div>
         <pre>{scenario.evidence}</pre>
       </div>
       <h3>{scenario.question}</h3>
       <div className="oss-decisions">
         {scenario.decisions.map((decision, i) => {
           const wasWrong = tried.includes(i) && !decision.correct
-          return <button key={decision.label} type="button"
+          return <button key={i} type="button"
             onClick={() => select(i)} disabled={choice !== null || tried.includes(i)}
             className={choice === i && decision.correct ? 'right' : wasWrong ? 'wrong' : ''}>
             <span className="oss-decision-marker" aria-hidden="true">
@@ -69,19 +73,19 @@ export function IncidentLab({ topic }: { topic: string }) {
       </div>
       {selected && <div className={selected.correct ? 'oss-lab-feedback is-right' : 'oss-lab-feedback is-wrong'}>
         <div role="status">
-          <strong>{selected.correct ? 'Решение принято' : 'Пересмотри решение'}</strong>
+          <strong>{selected.correct ? tr('Решение принято', 'Correct decision') : tr('Пересмотри решение', 'Reconsider your decision')}</strong>
           <p>{selected.feedback}</p>
         </div>
         <button className="cr-btn" type="button" onClick={advance}>
-          {selected.correct ? stage === incident.stages.length - 1 ? 'Подвести итог' : 'Следующее решение' : 'Попробовать ещё раз'} <ArrowRight size={17}/>
+          {selected.correct ? stage === incident.stages.length - 1 ? tr('Подвести итог', 'View results') : tr('Следующее решение', 'Next decision') : tr('Попробовать ещё раз', 'Try again')} <ArrowRight size={17}/>
         </button>
       </div>}
     </> : <div className="oss-lab-result" role="status">
       <CheckCircle2 size={34}/>
       <div>
-        <strong>{firstTry} из {incident.stages.length} решений с первой попытки</strong>
+        <strong>{firstTry}{tr(' из ', ' of ')}{incident.stages.length}{tr(' решений с первой попытки', ' decisions correct on the first try')}</strong>
         <p>{incident.takeaway}</p>
-        <button className="cr-plain" type="button" onClick={restart}><RotateCcw size={16}/> Решить ещё раз</button>
+        <button className="cr-plain" type="button" onClick={restart}><RotateCcw size={16}/>{tr(' Решить ещё раз', ' Run simulation again')}</button>
       </div>
     </div>}
   </section>
