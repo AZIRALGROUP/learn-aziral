@@ -1,5 +1,6 @@
 import { publicCourses, isPublicCourse, type PublicCourseId } from '../../learning/publicCourses';
 import { SharedLearningPanel } from '../../learning/SharedLearning';
+import { GameSummary } from '../../learning/game/GameSummary';
 import { useState, useEffect, useRef } from "react";
 import { usePageTitle } from "../hooks/usePageTitle";
 import { Link, useNavigate } from "react-router-dom";
@@ -345,6 +346,8 @@ export function ProfilePage() {
             </div>
           ))}
         </div>
+
+        <div className="mb-6"><GameSummary compact onXp={setUserXp}/></div>
 
         {/* Tabs */}
         <div className="flex gap-2 mb-6 flex-wrap">

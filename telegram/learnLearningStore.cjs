@@ -1,5 +1,7 @@
 const { randomUUID, randomInt, createHash } = require('node:crypto');
 const createPaidCourses = require('./paidCourses.cjs');
+const createGamification = require('./gamification.cjs');
+const {cryptoCorrect} = require('./gameQuestions.cjs');
 const parse = value => typeof value === 'string' ? JSON.parse(value) : value;
 const fail = (status,message) => { const e=new Error(message);e.status=status;throw e; };
 const publicQuestions = rows => rows.map(({question,options,type})=>({question,options,type:type||'single'}));
@@ -70,6 +72,8 @@ const ossExamKeys = Array.from({length:20}, (_,i) => 'exam-'+i);
 for (const key of ossExamKeys) ossQuestions.set(key,4);
 ossTests.set('exam',ossExamKeys);
 const ossUnits = new Set([...ossTopics,...ossTests.keys(),'review','oral']);
+const freeCryptoLessons=new Set([...cryptoCorrect.keys()].map(key=>key.slice(0,key.lastIndexOf('-'))));
+const ossCorrect=new Map([...ossQuestions.keys()].map(key=>[key,0]));
 
 function record(value) {
   return value !== null && typeof value === 'object' &&
@@ -189,6 +193,7 @@ module.exports=function createLearningStore({db,clock=Date.now,paidContent}) {
     CREATE TABLE IF NOT EXISTS learn_duel_history(user_id INTEGER NOT NULL,duel_id TEXT NOT NULL,title TEXT NOT NULL,opponent TEXT NOT NULL,score INTEGER NOT NULL,correct INTEGER NOT NULL,total INTEGER NOT NULL,finished INTEGER NOT NULL,PRIMARY KEY(user_id,duel_id));
     INSERT OR IGNORE INTO learn_quiz_rewards(user_id,quiz_id,xp) SELECT user_id,quiz_id,MAX(xp_earned) FROM quiz_attempts WHERE xp_earned>0 GROUP BY user_id,quiz_id;`);
   const paidCourses=createPaidCourses({db,clock,content:paidContent});
+  const game=createGamification({db,clock});
   function user(id) {
     const u=db.prepare('SELECT id,name,role,banned,telegram_id FROM users WHERE id=?').get(id);
     if(!u)fail(401,'Войдите в аккаунт сайта');if(u.banned)fail(403,'Аккаунт сайта заблокирован');return u;
@@ -407,14 +412,43 @@ module.exports=function createLearningStore({db,clock=Date.now,paidContent}) {
     if (!result.changes) fail(409,'На другом устройстве уже есть изменения');
     return {userId,revision:revision+1,progress};
   }
+  function rewardSnapshots(u) {
+    return [
+      {course:'cryptography',scope:'free',progress:cryptoProgress(u,'GET').progress,lessonIds:freeCryptoLessons,correctAnswers:cryptoCorrect},
+      {course:'oss',scope:'free',progress:ossProgress(u.id,'GET').progress,lessonIds:ossTopics,correctAnswers:ossCorrect},
+      ...paidCourses.rewardSnapshots(u),
+    ];
+  }
+  function saveWithRewards(u,save) {
+    return game.atomic(()=>{
+      const now=clock();
+      // Existing progress may predate the rewards system. Credit it once,
+      // but only the successfully saved new progress counts toward today's goals.
+      game.reconcile(u.id,rewardSnapshots(u),false,now);
+      const result=save();
+      game.reconcile(u.id,rewardSnapshots(u),true,now);
+      game.settle(u.id,now);
+      return result;
+    });
+  }
   function handle(userId,method,path,input={},trusted=false) {
     const u=user(userId);
+    if(!trusted&&((path==='/gamification'&&method==='GET')||(path==='/gamification/answer'&&method==='POST'))) {
+      return game.atomic(()=>{
+        const now=clock();
+        game.reconcile(u.id,rewardSnapshots(u),false,now);
+        return method==='GET'?game.snapshot(u.id,now):game.answer(u.id,input,now);
+      });
+    }
+    if(!trusted&&method==='PUT'&&/^\/paid\/(oss|cryptography)\/progress$/.test(path)) {
+      return saveWithRewards(u,()=>paidCourses.handle(u,method,path,input));
+    }
     if (!trusted&&path.startsWith('/paid/'))return paidCourses.handle(u,method,path,input);
     if (!trusted && path==='/cryptography' && (method==='GET' || method==='PUT')) {
-      return cryptoProgress(u,method,input);
+      return method==='PUT'?saveWithRewards(u,()=>cryptoProgress(u,method,input)):cryptoProgress(u,method,input);
     }
     if (!trusted && path==='/oss' && (method==='GET' || method==='PUT')) {
-      return ossProgress(u.id,method,input);
+      return method==='PUT'?saveWithRewards(u,()=>ossProgress(u.id,method,input)):ossProgress(u.id,method,input);
     }
     if(method==='GET'&&path==='/summary')return summary(u);
     const preview=path.match(/^\/tests\/((?:site|lesson)-[1-9]\d{0,9})$/);

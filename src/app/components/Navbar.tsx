@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
   GraduationCap, User, LogOut, ChevronDown, BookOpen,
-  Menu, X, ClipboardList, ExternalLink, CreditCard,
+  Menu, X, ClipboardList, ExternalLink, CreditCard, Trophy,
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { LanguageSwitcher } from "./LanguageSwitcher";
@@ -51,10 +51,11 @@ export function Navbar() {
   }, [mobileOpen]);
 
   // Don't render on full-screen pages that have their own nav
-  if (HIDDEN_ROUTES.some(r => location.pathname.includes(r))) return null;
+  if (HIDDEN_ROUTES.some(r => location.pathname === r || location.pathname.includes(r + "/") || location.pathname.endsWith(r))) return null;
 
   const navLinks = [
     { label: "Каталог",         href: "/",          icon: BookOpen,       desc: "Курсы и обучение" },
+    { label: "Задания",         href: "/learning-game", icon: Trophy, desc: "Ежедневные задания и достижения" },
     { label: "Создание тестов", href: "/study",     icon: ClipboardList,  desc: "Все доступные тесты" },
     { label: "Инструкторам",    href: "/instructor", icon: GraduationCap,  desc: "Создавайте курсы и тесты" },
     ...(user?.role === "admin" ? [{label:"Оплата курсов",href:"/course-payments",icon:CreditCard,desc:"Заявки и подтверждение платежей"}] : []),

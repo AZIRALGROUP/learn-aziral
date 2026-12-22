@@ -276,5 +276,21 @@ module.exports=function createPaidCourses({db,clock=Date.now,content}) {
     }
     fail(404,'Маршрут не найден');
   }
-  return {handle,preserveLegacyCrypto,rememberLegacyCrypto};
+  function rewardSnapshots(u) {
+    const snapshots=[];
+    for(const course of COURSES) {
+      if(!access(course,u))continue;
+      const row=db.prepare('SELECT progress FROM learn_paid_progress WHERE user_id=? AND course=?').get(u.id,course);
+      const legacy=!row&&course==='cryptography'?db.prepare('SELECT progress FROM learn_crypto_progress WHERE user_id=?').get(u.id):null;
+      if(!row&&!legacy)continue;
+      let weeks;
+      try { weeks=loadContent(course); }
+      catch(e) { if(e.status===503)continue;throw e; }
+      const {lessonIds}=contentContract(weeks);
+      const correctAnswers=new Map(weeks.flatMap(week=>week.lessons.flatMap(lesson=>lesson.questions.map((question,i)=>[lesson.id+'-'+i,question.correct]))));
+      snapshots.push({course,scope:'paid',lessonIds,correctAnswers,progress:row?JSON.parse(row.progress):seedProgress(course,legacy,weeks)});
+    }
+    return snapshots;
+  }
+  return {handle,preserveLegacyCrypto,rememberLegacyCrypto,rewardSnapshots};
 };

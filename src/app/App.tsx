@@ -6,6 +6,7 @@ import { Navbar } from './components/Navbar';
 
 const PremiumPage = lazy(() => import('../learning/premium/PremiumPage'));
 const PaymentOrdersPage = lazy(() => import('../learning/premium/PaymentOrdersPage'));
+const GamePage = lazy(() => import('../learning/game/GamePage'));
 const OssPage = lazy(() => import('../learning/oss/OssPage'));
 const CryptographyPage = lazy(() => import('../learning/cryptography/CryptographyPage'));
 const CoursesPage        = lazy(() => import('./pages/CoursesPage').then(m => ({ default: m.CoursesPage })));
@@ -78,6 +79,7 @@ function AppRoutes() {
       <Suspense fallback={<PageLoader />}>
         <Routes>
           <Route path="/courses/:course/premium/:unit?" element={<PremiumPage />} />
+          <Route path="/learning-game" element={<GamePage />} />
           <Route path="/course-payments" element={<ProtectedRoute requireRole="admin"><PaymentOrdersPage /></ProtectedRoute>} />
           <Route path="/courses/oss/:unit?" element={<OssPage />} />
           <Route path="/courses/cryptography/:unit?" element={<CryptographyPage />} />

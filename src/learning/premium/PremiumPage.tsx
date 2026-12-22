@@ -8,6 +8,7 @@ import { ApiError, courseName, money, normalizePhone, paidApi, premiumPath, stat
 import { PremiumProgress, type Question } from './progress'
 import { premiumPreviews } from './preview'
 import { outcomes } from './outcomes'
+import { GameSummary } from '../game/GameSummary'
 import '../course.css'
 import './premium.css'
 
@@ -354,7 +355,7 @@ function Quiz({ course, lesson, store }: { course: CourseId, lesson?: Lesson, st
 
 function Study({ course, userId, weeks, unit }: { course: CourseId, userId: number, weeks: Week[], unit?: string }) {
   const [store] = useState(() => new PremiumProgress(course, userId, weeks))
-  const { phase, refresh, temporary } = useSyncExternalStore(store.subscribe, store.get)
+  const { phase, refresh, temporary, progress } = useSyncExternalStore(store.subscribe, store.get)
   const lesson = store.spec.lessons.find(item => item.id === unit)
   const quizLesson = store.spec.lessons.find(item => 'quiz-' + item.id === unit)
   const validUnit = !unit || store.spec.units.has(unit)
@@ -386,6 +387,7 @@ function Study({ course, userId, weeks, unit }: { course: CourseId, userId: numb
       {phase === 'offline' && <span role="alert">Нет связи. <button onClick={store.reload}>Повторить</button></span>}
       {temporary && phase !== 'saved' && <span role="alert">Не удалось сохранить копию в этом браузере.</span>}
     </div>
+    <div className="cr-game-slot"><GameSummary compact={!!(lesson || quizLesson || unit === 'review')} refreshKey={phase+':'+progress.done.length+':'+JSON.stringify(progress.answers)}/></div>
     {lesson ? <ReadLesson key={lesson.id} course={course} lesson={lesson} store={store}/>
       : quizLesson || unit === 'review' ? <Quiz key={(unit || '') + ':' + refresh} course={course} lesson={quizLesson} store={store}/>
         : <CourseOverview course={course} weeks={weeks} store={store} week={unit}/>}

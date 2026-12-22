@@ -1,5 +1,6 @@
 import { PremiumPanel } from '../premium/PremiumPage'
 import { StudyCoach, StudyTrail } from '../StudyGuide'
+import { GameSummary } from '../game/GameSummary'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, ChevronDown, ChevronRight, ListChecks, Mic, RotateCcw, Search } from 'lucide-react'
@@ -33,7 +34,7 @@ function Handshake() {
   </section>
 }
 
-function Overview({p,save}:Session) {
+function Overview({p,save,gameRefresh}:Session & {gameRefresh:string}) {
   const [query,setQuery]=useState('')
   const [tests,setTests]=useState(false)
   const [now,setNow]=useState(Date.now)
@@ -78,6 +79,7 @@ function Overview({p,save}:Session) {
       </div>
       <Handshake/>
     </div>
+    <div className="cr-game-slot"><GameSummary refreshKey={gameRefresh}/></div>
     <StudyTrail course="oss" milestones={milestones}/>
     <div className="cr-body">
       <div>
@@ -210,6 +212,7 @@ function Course({userId}:{userId?:number}) {
   },[store,unit,loading])
   if (loading) return <main className="cr" role="status">Загружаем прогресс OSS…</main>
   if (unit && !isUnit(unit)) return <Navigate to={base} replace/>
+  const gameRefresh=phase+':'+p.done.length+':'+JSON.stringify(p.answers)
   return <main className="cr oss" lang="ru">
     <div className={'cr-sync'+(unit?' cr-sync-narrow':'')}>
       {phase==='guest' && <span>Прогресс на этом устройстве · <a href={(import.meta.env.VITE_MAIN_SITE_URL || 'https://aziral.com')+'/login?redirect='+encodeURIComponent(window.location.href)}>Войти для синхронизации</a></span>}
@@ -220,11 +223,12 @@ function Course({userId}:{userId?:number}) {
       {temporary && phase!=='saved' && <span role="alert">Браузер не разрешил локальное сохранение.</span>}
       {canImport && <button onClick={()=>save(imported)}>Перенести гостевой прогресс с этого устройства</button>}
     </div>
-    {!unit?<Overview p={p} save={save}/>:<div className="cr-read">
+    {!unit?<Overview p={p} save={save} gameRefresh={gameRefresh}/>:<div className="cr-read">
       <nav className="cr-between cr-nav">
         <Link to={base}><ArrowLeft size={17}/>Программа OSS</Link>
         <Link to={path('oral')}>Устный опрос</Link>
       </nav>
+      {userId && <div className="cr-game-slot"><GameSummary compact refreshKey={gameRefresh}/></div>}
       {topic?<Reader key={unit} topic={topic} p={p} save={save}/>:
         unit==='oral'?<Oral key={unit+'-'+refresh} p={p} save={save}/>:<Practice key={unit+'-'+refresh} p={p} save={save} unit={unit}/>}
     </div>}

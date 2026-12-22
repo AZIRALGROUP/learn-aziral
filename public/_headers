@@ -30,3 +30,6 @@
   X-Robots-Tag: noindex, nofollow
 /course-payments
   X-Robots-Tag: noindex, nofollow
+
+/learning-game
+  X-Robots-Tag: noindex, nofollow

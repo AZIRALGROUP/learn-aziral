@@ -146,3 +146,6 @@
 .cr-sync a, .cr-sync button { color: var(--blue); font-size: inherit; text-decoration: underline; text-underline-offset: 3px }
 .cr-sync [role=alert] { margin: 0; text-align: left }
 .cr-sync button, .cr-sync a { display: inline-flex; min-height: 36px; align-items: center; text-align: left }
+
+.cr-game-slot { margin: 0 0 24px; }
+@media(max-width:800px) { .cr-game-slot { margin-bottom: 16px; } }

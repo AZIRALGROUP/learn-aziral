@@ -1,6 +1,7 @@
 import { paidCryptoUnit } from './paidLegacy'
 import { PremiumPanel } from '../premium/PremiumPage'
 import { StudyCoach, StudyTrail } from '../StudyGuide'
+import { GameSummary } from '../game/GameSummary'
 import { oldUnit } from '../legacy'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
@@ -33,7 +34,7 @@ function Cipher() {
   </div>
 }
 
-function Contents({p}: {p: Progress}) {
+function Contents({p,gameRefresh}: {p: Progress;gameRefresh:string}) {
   const [tests, setTests] = useState(false)
   const currentQuiz = blocks.find(b => b.id === p.unit)
   const resume = p.unit === 'review' ? missed(p).length > 0 :
@@ -68,6 +69,7 @@ function Contents({p}: {p: Progress}) {
       </div>
       <Cipher/>
     </section>
+    <div className="cr-game-slot"><GameSummary refreshKey={gameRefresh}/></div>
     <StudyTrail course="cryptography" milestones={milestones}/>
     <div className="cr-body">
       <div>
@@ -182,6 +184,7 @@ function Course({userId}:{userId?:number}) {
   const paidUnit=paidCryptoUnit(unit)
   if (paidUnit) return <Navigate to={base+'/premium/'+paidUnit} replace/>
   if (unit && !lesson && !block && unit !== 'review') return <Navigate to={base} replace/>
+  const gameRefresh=phase+':'+p.done.length+':'+JSON.stringify(p.answers)
   return <main className="cr" lang="ru">
     <div className={'cr-sync' + (unit ? ' cr-sync-narrow' : '')}>
       {phase === 'guest' && <span>Гостевой режим · <a href={(import.meta.env.VITE_MAIN_SITE_URL || 'https://aziral.com') + '/login?redirect=' + encodeURIComponent(window.location.href)}>Войти для синхронизации</a></span>}
@@ -192,7 +195,7 @@ function Course({userId}:{userId?:number}) {
       {temporary && phase !== 'saved' && <span role="alert">Браузер не разрешил локальное сохранение.</span>}
       {canImport && <button onClick={() => save(mergeProgress(p,guest))}>Перенести гостевой прогресс с этого устройства</button>}
     </div>
-    {!unit ? <Contents p={p}/> : <div className="cr-read">
+    {!unit ? <Contents p={p} gameRefresh={gameRefresh}/> : <div className="cr-read">
       <div className="cr-between cr-nav">
         <Link to={base}><ArrowLeft size={17}/> Программа</Link>
         <select aria-label="Перейти к уроку или тесту" value={unit} onChange={e => navigate(path(e.target.value))}>
@@ -203,6 +206,7 @@ function Course({userId}:{userId?:number}) {
           </optgroup>)}
         </select>
       </div>
+      {userId && <div className="cr-game-slot"><GameSummary compact refreshKey={gameRefresh}/></div>}
       {lesson ? <Reader key={unit} lesson={lesson} p={p} save={save}/> : <Quiz key={unit + '-' + refresh} block={block} progress={p} save={save}/>}
     </div>}
   </main>
