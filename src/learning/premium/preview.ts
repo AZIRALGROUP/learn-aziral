@@ -209,11 +209,31 @@ export const premiumPreviews:Record<"oss"|"cryptography",PremiumPreview[]> = {
   "cryptography": [
     {
       "week": 3,
-      "title": "Как AES делит данные на блоки",
+      "title": "Симметричное шифрование, Фейстель и AES",
       "lessons": [
+        {
+          "id": "w3-shared-key-xor",
+          "title": "Один общий ключ и операция XOR",
+          "questionCount": 3
+        },
+        {
+          "id": "w3-feistel-des",
+          "title": "Раунд Фейстеля и место DES",
+          "questionCount": 3
+        },
         {
           "id": "aes",
           "title": "Как AES делит данные на блоки",
+          "questionCount": 3
+        },
+        {
+          "id": "w3-aes-rounds-python",
+          "title": "Четыре операции AES и проверка в Python",
+          "questionCount": 3
+        },
+        {
+          "id": "w3-pkcs7-padding",
+          "title": "PKCS#7 и когда нужен padding",
           "questionCount": 3
         },
         {
@@ -548,11 +568,31 @@ export const englishPremiumPreviews: typeof premiumPreviews = {
   "cryptography": [
     {
       "week": 3,
-      "title": "AES and symmetric keys",
+      "title": "Symmetric encryption, Feistel and AES",
       "lessons": [
+        {
+          "id": "w3-shared-key-xor",
+          "title": "One shared key and XOR",
+          "questionCount": 3
+        },
+        {
+          "id": "w3-feistel-des",
+          "title": "A Feistel round and the role of DES",
+          "questionCount": 3
+        },
         {
           "id": "aes",
           "title": "How AES divides data into blocks",
+          "questionCount": 3
+        },
+        {
+          "id": "w3-aes-rounds-python",
+          "title": "Four AES operations and a Python check",
+          "questionCount": 3
+        },
+        {
+          "id": "w3-pkcs7-padding",
+          "title": "PKCS#7 and when to use padding",
           "questionCount": 3
         },
         {

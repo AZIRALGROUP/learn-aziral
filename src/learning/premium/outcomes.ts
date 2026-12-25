@@ -28,7 +28,7 @@ export const outcomes: Record<CourseId, { goal: string, highlights: string[], we
       'Объяснять работу HTTPS и защиту от повторного платежа',
     ],
     weeks: [
-      'Объяснять блочное шифрование и жизненный цикл ключа.',
+      'Считать XOR, разбирать раунды Фейстеля и AES, проверять шифрование и PKCS#7 в Python.',
       'Разбираться в аутентифицированном шифровании и защищённом контексте.',
       'Объяснять обмен ключами и создание ключей сеанса.',
       'Выбирать ключи для RSA и объяснять гибридное шифрование.',
@@ -67,7 +67,7 @@ export const englishOutcomes: typeof outcomes = {
       'Explain HTTPS and how to prevent duplicate payments.',
     ],
     weeks: [
-      'Explain block encryption and the key lifecycle.',
+      'Calculate XOR, trace Feistel and AES rounds, and check encryption and PKCS#7 in Python.',
       'Understand authenticated encryption and protected context.',
       'Explain key agreement and session key derivation.',
       'Identify the roles of RSA keys and explain hybrid encryption.',
