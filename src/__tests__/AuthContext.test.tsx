@@ -33,6 +33,7 @@ function TestConsumer() {
     <div>
       <div data-testid="user">{user ? user.name : 'no user'}</div>
       {sessionUnavailable && <button onClick={() => void refetch()}>retry session</button>}
+      <button onClick={() => void refetch()}>check session</button>
       <button onClick={logout}>logout</button>
       <button onClick={() => updateUser({ ...TEST_USER, name: 'Updated' })}>update</button>
     </div>
@@ -88,9 +89,42 @@ describe('AuthProvider — initial load', () => {
     await waitFor(() => expect(screen.getByTestId('user').textContent).toBe('Alice'))
     expect(screen.queryByRole('button', {name: 'retry session'})).not.toBeInTheDocument()
   })
+
+  it('keeps the verified user on a gateway error and retries on focus', async () => {
+    mockedMe.mockResolvedValueOnce(TEST_USER as never)
+      .mockRejectedValueOnce(Object.assign(new Error('Bad gateway'), {status: 502}))
+      .mockResolvedValueOnce({...TEST_USER, name: 'Alice recovered'} as never)
+    renderWithProvider()
+    await screen.findByText('Alice')
+    await userEvent.click(screen.getByRole('button', {name: 'check session'}))
+    await screen.findByRole('button', {name: 'retry session'})
+    expect(screen.getByText('Alice')).toBeInTheDocument()
+    act(() => { window.dispatchEvent(new Event('focus')) })
+    await screen.findByText('Alice recovered')
+    expect(screen.queryByRole('button', {name: 'retry session'})).not.toBeInTheDocument()
+  })
+
+  it('clears the previously verified user on a confirmed 401', async () => {
+    mockedMe.mockResolvedValueOnce(TEST_USER as never)
+      .mockRejectedValueOnce(Object.assign(new Error('No token'), {status: 401}))
+    renderWithProvider()
+    await screen.findByText('Alice')
+    await userEvent.click(screen.getByRole('button', {name: 'check session'}))
+    await screen.findByText('no user')
+    expect(screen.queryByRole('button', {name: 'retry session'})).not.toBeInTheDocument()
+  })
 })
 
 describe('AuthProvider — azr:banned event', () => {
+  it('discards an in-flight success after a ban clears the session', async () => {
+    let resolveUser!: (user: typeof TEST_USER) => void
+    mockedMe.mockReturnValueOnce(new Promise(resolve => { resolveUser = resolve }))
+    renderWithProvider()
+    act(() => { window.dispatchEvent(new Event('azr:banned')) })
+    await act(async () => { resolveUser(TEST_USER) })
+    expect(screen.getByTestId('user')).toHaveTextContent('no user')
+  })
+
   it('clears user when azr:banned event is fired', async () => {
     mockedMe.mockResolvedValue(TEST_USER as never)
     renderWithProvider()

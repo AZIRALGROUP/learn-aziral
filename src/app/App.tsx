@@ -42,14 +42,14 @@ function ScrollToTop() {
  * After login, the SSO cookie is set and the user is returned here automatically.
  */
 function ProtectedRoute({ children, requireRole }: { children: React.ReactNode; requireRole?: string }) {
-  const { user, loading, sessionUnavailable } = useAuth();
+  const { user, loading, sessionUnavailable, refetch } = useAuth();
   const location = useLocation();
 
   if (loading) return <PageLoader />;
-  if (sessionUnavailable) return (
+  if (sessionUnavailable && !user) return (
     <main className="min-h-screen bg-[#F5F3EE] px-4 pt-28 text-center">
       <p role="status">Не удалось проверить вход в аккаунт.</p>
-      <button type="button" className="mt-4 rounded-xl bg-[#0047FF] px-4 py-3 text-white" onClick={() => window.location.reload()}>Повторить проверку</button>
+      <button type="button" className="mt-4 rounded-xl bg-[#0047FF] px-4 py-3 text-white" onClick={() => void refetch()}>Повторить проверку</button>
     </main>
   );
 

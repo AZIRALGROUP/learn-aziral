@@ -1,5 +1,5 @@
 import { useLearningLanguage } from '../language'
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, BookOpen, Check, CircleCheck, ChevronDown, ChevronRight, ListChecks, Lock, RotateCw, X } from 'lucide-react'
 import { useAuth } from '../../app/contexts/AuthContext'
@@ -37,39 +37,54 @@ const englishOrderStatus = {
 }
 
 function useAccess(course: CourseId, userId?: number) {
-  const { tr } = useLearningLanguage()
+  const { refetch } = useAuth()
   const [state, setState] = useState<{ data?: Access, error?: string }>({})
   const [busy, setBusy] = useState(false)
+  const checkVersion = useRef(0)
+  const invalidateCheck = useCallback(() => { checkVersion.current++ }, [])
   const refresh = useCallback(async (signal?: AbortSignal) => {
     if (!userId) return
+    const version = ++checkVersion.current
+    const isCurrent = () => !signal?.aborted && version === checkVersion.current
     setBusy(true)
     try {
       const data = await paidApi<Access>(course, 'GET', undefined, signal)
-      if (!signal?.aborted) setState({ data })
+      if (isCurrent()) setState({ data })
     } catch (e) {
-      if (!signal?.aborted) setState({ error: e instanceof Error ? e.message : tr('Не удалось проверить доступ', 'Couldn\'t verify access.') })
+      if (!isCurrent()) return
+      const denied = e instanceof ApiError && (e.status === 401 || e.status === 403)
+      const error = e instanceof Error ? e.message : 'Не удалось проверить доступ'
+      setState(previous => ({ data: denied ? undefined : previous.data, error }))
+      if (denied) void refetch()
     } finally {
-      if (!signal?.aborted) setBusy(false)
+      if (isCurrent()) setBusy(false)
     }
-  }, [course, userId, tr])
+  }, [course, userId, refetch])
   useEffect(() => {
     const controller = new AbortController()
     void refresh(controller.signal)
     const update = () => { if (document.visibilityState === 'visible') void refresh(controller.signal) }
     window.addEventListener('focus', update)
+    window.addEventListener('online', update)
     document.addEventListener('visibilitychange', update)
     const timer = window.setInterval(update, 30000)
     return () => {
       controller.abort()
+      invalidateCheck()
       window.clearInterval(timer)
       window.removeEventListener('focus', update)
+      window.removeEventListener('online', update)
       document.removeEventListener('visibilitychange', update)
     }
-  }, [refresh])
+  }, [invalidateCheck, refresh])
   return {
     ...state, busy,
     refresh: () => refresh(),
-    accept: (data: Access) => setState({ data }),
+    accept: (data: Access) => {
+      invalidateCheck()
+      setBusy(false)
+      setState({ data })
+    },
   }
 }
 
@@ -456,6 +471,7 @@ function PaidContent({ course, userId, unit, onForbidden }: { course: CourseId, 
 
 function CurrentPremium({ course, unit, userId }: { course: CourseId, unit?: string, userId?: number }) {
   const { english, tr } = useLearningLanguage()
+  const { sessionUnavailable, refetch } = useAuth()
   const access = useAccess(course, userId)
   const { data } = access
   return <main className="cr" lang={english ? 'en' : 'ru'}>
@@ -465,7 +481,10 @@ function CurrentPremium({ course, unit, userId }: { course: CourseId, unit?: str
         <Link to={'/courses/' + course}><ArrowLeft size={18}/> {tr('К курсу', 'On course.')}</Link>
         {unit && <Link to={premiumPath(course)}>{tr('Недели 3-10', 'Weeks 3-10')}</Link>}
       </nav>
-      {data?.access && userId
+      {!userId && sessionUnavailable ? <p role="status">
+        {tr('Связь с сервером прервалась. Проверка аккаунта повторится автоматически.', 'The server is temporarily unreachable. We will check your account again automatically.')}
+        {' '}<button className="cr-plain" type="button" onClick={() => void refetch()}>{tr('Повторить проверку', 'Check again')}</button>
+      </p> : data?.access && userId
         ? <PaidContent course={course} userId={userId} unit={unit} onForbidden={access.refresh}/>
         : <Checkout course={course} access={access} userId={userId}/>}
     </div>

@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { authApi } from '../../api/client';
 
 export type User = {
@@ -30,36 +30,79 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [sessionUnavailable, setSessionUnavailable] = useState(false);
+  const pending = useRef<Promise<void> | null>(null);
+  const generation = useRef(0);
 
-  const fetchMe = useCallback(async () => {
-    try {
-      const data = await authApi.me();
-      if (!Number.isSafeInteger(data.id) || data.id <= 0) throw new Error('Invalid session response');
-      setUser(data as User);
-      setSessionUnavailable(false);
-    } catch (error) {
-      const status = error instanceof Error && 'status' in error ? error.status : undefined;
-      setSessionUnavailable(status !== 401 && status !== 403);
-      setUser(null);
-    } finally {
-      setLoading(false);
-    }
+  const invalidateCheck = useCallback(() => {
+    generation.current++;
+    pending.current = null;
   }, []);
 
-  // Check SSO cookie on mount
-  useEffect(() => { fetchMe(); }, [fetchMe]);
+  const fetchMe = useCallback(() => {
+    if (pending.current) return pending.current;
+    const check = generation.current;
+    const run = async () => {
+      try {
+        const data = await Promise.resolve().then(authApi.me);
+        if (check !== generation.current) return;
+        if (!Number.isSafeInteger(data.id) || data.id <= 0) throw new Error('Invalid session response');
+        setUser(data as User);
+        setSessionUnavailable(false);
+      } catch (error) {
+        if (check !== generation.current) return;
+        const status = error instanceof Error && 'status' in error ? error.status : undefined;
+        const signedOut = status === 401 || (status === 403 && error instanceof Error && error.message === 'Аккаунт заблокирован');
+        if (signedOut) setUser(null);
+        setSessionUnavailable(!signedOut);
+      } finally {
+        if (check === generation.current) {
+          pending.current = null;
+          setLoading(false);
+        }
+      }
+    };
+    pending.current = run();
+    return pending.current;
+  }, []);
 
   useEffect(() => {
-    const handler = () => setUser(null);
+    void fetchMe();
+    return invalidateCheck;
+  }, [fetchMe, invalidateCheck]);
+
+  useEffect(() => {
+    if (!sessionUnavailable) return;
+    const retry = () => {
+      if (document.visibilityState === 'visible') void fetchMe();
+    };
+    const timer = window.setInterval(retry, 10000);
+    window.addEventListener('focus', retry);
+    window.addEventListener('online', retry);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', retry);
+      window.removeEventListener('online', retry);
+    };
+  }, [fetchMe, sessionUnavailable]);
+
+  const clearSession = useCallback(() => {
+    invalidateCheck();
+    setUser(null);
+    setLoading(false);
+    setSessionUnavailable(false);
+  }, [invalidateCheck]);
+
+  useEffect(() => {
+    const handler = clearSession;
     window.addEventListener('azr:banned', handler);
     return () => window.removeEventListener('azr:banned', handler);
-  }, []);
+  }, [clearSession]);
 
   const logout = useCallback(() => {
-    setUser(null);
+    clearSession();
     authApi.logout().catch(() => {});
     window.location.href = MAIN_SITE;
-  }, []);
+  }, [clearSession]);
 
   const updateUser = useCallback((u: User) => setUser(u), []);
 
@@ -70,6 +113,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components -- The hook shares the provider's private context.
 export function useAuth() {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error('useAuth must be used within AuthProvider');
