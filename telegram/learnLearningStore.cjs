@@ -433,6 +433,7 @@ module.exports=function createLearningStore({db,clock=Date.now,paidContent}) {
   }
   function handle(userId,method,path,input={},trusted=false) {
     const u=user(userId);
+    if(!trusted&&path==='/gamification/summary'&&method==='GET')return game.snapshot(u.id,clock(),true);
     if(!trusted&&((path==='/gamification'&&method==='GET')||(path==='/gamification/answer'&&method==='POST'))) {
       return game.atomic(()=>{
         const now=clock();
@@ -441,7 +442,14 @@ module.exports=function createLearningStore({db,clock=Date.now,paidContent}) {
       });
     }
     if(!trusted&&method==='PUT'&&/^\/paid\/(oss|cryptography)\/progress$/.test(path)) {
-      return saveWithRewards(u,()=>paidCourses.handle(u,method,path,input));
+      const save=()=>paidCourses.handle(u,method,path,input);
+      const current=paidCourses.handle(u,'GET',path);
+      // Opening a lesson can move the resume point without changing any rewards.
+      // The progress update still checks the revision and validates the submission.
+      if(input?.revision===current.revision&&
+        JSON.stringify(input.progress?.done)===JSON.stringify(current.progress.done)&&
+        JSON.stringify(input.progress?.answers)===JSON.stringify(current.progress.answers))return save();
+      return saveWithRewards(u,save);
     }
     if (!trusted&&path.startsWith('/paid/'))return paidCourses.handle(u,method,path,input);
     if (!trusted && path==='/cryptography' && (method==='GET' || method==='PUT')) {

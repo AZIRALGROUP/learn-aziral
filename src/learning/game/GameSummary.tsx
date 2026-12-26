@@ -11,7 +11,7 @@ type Props = { compact?: boolean; refreshKey?: string | number; onXp?: (xp: numb
 
 function AccountSummary({u, compact, refreshKey, onXp}: Props & {u: number}) {
   const { tr } = useLearningLanguage()
-  const {data, error, refresh} = useGame(u, refreshKey)
+  const {data, error, refresh} = useGame(u, refreshKey, compact)
   const xp = data?.xp
   useEffect(() => { if (xp !== undefined) onXp?.(xp) }, [onXp, xp])
   if (!data) return <section className={'game-summary'+(compact?' game-summary-small':'')} aria-label={tr('Награды за обучение', 'Training awards')}>

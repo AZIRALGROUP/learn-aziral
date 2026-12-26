@@ -3,6 +3,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, expect, it, vi } from 'vitest'
 import { AuthProvider } from '@/app/contexts/AuthContext'
 import PremiumPage from '@/learning/premium/PremiumPage'
+import { Navbar } from '@/app/components/Navbar'
 
 const statusPath = '/api/learning/paid/cryptography'
 const lesson = {
@@ -14,6 +15,7 @@ const lesson = {
 function openLesson() {
   render(<AuthProvider>
     <MemoryRouter initialEntries={['/courses/cryptography/premium/aes']}>
+      <Navbar/>
       <Routes>
         <Route path="/courses/:course/premium/:unit?" element={<PremiumPage/>}/>
       </Routes>
@@ -79,8 +81,18 @@ it('shows a session retry on a temporary error at startup and resumes the origin
   openLesson()
   const retry = await screen.findByRole('button', {name: 'Повторить проверку'})
   expect(screen.queryByRole('link', {name: 'Войти'})).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', {name: 'Войти'})).not.toBeInTheDocument()
+  expect(screen.getByText('Восстанавливаем связь…')).toBeInTheDocument()
 
   server.session = 200
   fireEvent.click(retry)
   expect(await screen.findByRole('heading', {name: lesson.title})).toBeInTheDocument()
+})
+
+it('offers sign-in after a confirmed missing session', async () => {
+  const server = mockServer()
+  server.session = 401
+  openLesson()
+  expect(await screen.findByRole('button', {name: 'Войти'})).toBeInTheDocument()
+  expect(screen.queryByText('Восстанавливаем связь…')).not.toBeInTheDocument()
 })

@@ -75,10 +75,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const retry = () => {
       if (document.visibilityState === 'visible') void fetchMe();
     };
+    const firstRetry = window.setTimeout(retry, 1200);
     const timer = window.setInterval(retry, 10000);
     window.addEventListener('focus', retry);
     window.addEventListener('online', retry);
     return () => {
+      window.clearTimeout(firstRetry);
       window.clearInterval(timer);
       window.removeEventListener('focus', retry);
       window.removeEventListener('online', retry);

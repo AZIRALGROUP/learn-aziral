@@ -14,7 +14,7 @@ const MAIN_SITE = import.meta.env.VITE_MAIN_SITE_URL || "https://aziral.com";
 const HIDDEN_ROUTES = ["/learn", "/build", "/instructor/tests"];
 
 export function Navbar() {
-  const { user, logout } = useAuth();
+  const { user, loading, sessionUnavailable, logout } = useAuth();
   const { tr } = useLearningLanguage();
   const location = useLocation();
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -178,6 +178,10 @@ export function Navbar() {
                 </div>
               )}
             </div>
+          ) : loading || sessionUnavailable ? (
+            <span className="px-2 text-xs text-[#6B6B6B]" role="status">
+              {loading ? tr("Проверяем аккаунт…", "Checking your account…") : tr("Восстанавливаем связь…", "Reconnecting…")}
+            </span>
           ) : (
             <button
               onClick={handleLogin}

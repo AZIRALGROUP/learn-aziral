@@ -94,11 +94,12 @@ module.exports = function createGamification({db,clock=Date.now}) {
       }
     }
   }
-  function challenge(day) {
+  function challenge(day, persist=true) {
     const existing=db.prepare('SELECT questions FROM learn_game_challenges WHERE day=?').get(day);
     if(existing)return JSON.parse(existing.questions);
     const questions=selectQuestions(day);
     if(questions.length!==5)throw new Error('Incomplete daily challenge bank');
+    if(!persist)return questions;
     db.prepare('INSERT OR IGNORE INTO learn_game_challenges(day,questions) VALUES (?,?)').run(day,JSON.stringify(questions));
     return JSON.parse(db.prepare('SELECT questions FROM learn_game_challenges WHERE day=?').get(day).questions);
   }
@@ -122,6 +123,11 @@ module.exports = function createGamification({db,clock=Date.now}) {
     }
     return {streak:latest!==null&&today-latest<=1?run:0,bestStreak:best};
   }
+  function scores(userId,number) {
+    const {streak,bestStreak}=streaks(userId,number);
+    const xp=Number(db.prepare('SELECT total_xp FROM user_xp WHERE user_id=?').get(userId)?.total_xp||0);
+    return {xp,streak,bestStreak};
+  }
   function settle(userId,now=clock()) {
     const number=dayNumber(now),day=dateKey(number);
     const daily=dailyProgress(userId,day);
@@ -130,19 +136,21 @@ module.exports = function createGamification({db,clock=Date.now}) {
       COUNT(CASE WHEN kind='answer' THEN 1 END) AS answers,
       COUNT(CASE WHEN kind='task' AND reward_key LIKE 'task:%:challenge-complete' THEN 1 END) AS completedDays
       FROM learn_game_rewards WHERE user_id=?`).get(userId);
-    const {streak,bestStreak}=streaks(userId,number);
-    const xp=Number(db.prepare('SELECT total_xp FROM user_xp WHERE user_id=?').get(userId)?.total_xp||0);
-    const stats={...counts,xp,streak,bestStreak};
+    const score=scores(userId,number);
+    const stats={...counts,...score};
     for(const badge of badges) if(badge.earned(stats)) {
       db.prepare('INSERT OR IGNORE INTO learn_game_achievements(user_id,achievement,earned_at) VALUES (?,?,?)').run(userId,badge.id,now);
     }
-    return {day,number,daily,xp,streak,bestStreak};
+    return {day,number,daily,...score};
   }
-  function snapshot(userId,now=clock()) {
-    const {day,number,daily,xp,streak,bestStreak}=settle(userId,now);
+  function snapshot(userId,now=clock(),readOnly=false) {
+    const today=dayNumber(now),todayKey=dateKey(today);
+    const {day,number,daily,xp,streak,bestStreak}=readOnly
+      ? {day:todayKey,number:today,daily:dailyProgress(userId,todayKey),...scores(userId,today)}
+      : settle(userId,now);
     const earned=new Map(db.prepare('SELECT achievement,earned_at FROM learn_game_achievements WHERE user_id=?').all(userId).map(row=>[row.achievement,row.earned_at]));
     const answers=new Map(daily.answers.map(row=>[row.question_id,row.answer]));
-    const questions=challenge(day).map(({id,course,ask,options,correct,explanation})=>{
+    const questions=challenge(day,!readOnly).map(({id,course,ask,options,correct,explanation})=>{
       const answered=answers.has(id);
       const english=englishQuestions[id];
       return {

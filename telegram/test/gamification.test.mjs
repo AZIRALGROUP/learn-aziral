@@ -34,6 +34,38 @@ function fixture(t) {
   return {db,handle,game,submit,setTime:value=>{now=value;},options};
 }
 
+test('lesson reward summary reads saved data without writing or creating a daily challenge',t=>{
+  const {db,handle,game}=fixture(t);
+  const legacy={done:['cia'],answers:{},unit:'cia'};
+  db.prepare('INSERT INTO learn_crypto_progress VALUES (1,1,?)').run(JSON.stringify(legacy));
+  db.exec('PRAGMA query_only=ON');
+  const summary=handle(1,'GET','/gamification/summary');
+  db.exec('PRAGMA query_only=OFF');
+  assert.equal(summary.xp,50);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM learn_game_challenges').get().n,0);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM learn_game_rewards').get().n,0);
+  const full=game();
+  assert.equal(full.xp,70);
+  assert.deepEqual(summary.challenge.questions,full.challenge.questions);
+  assert.deepEqual(handle(1,'GET','/gamification/summary'),full);
+});
+
+test('moving the paid resume point saves progress without a rewards transaction',t=>{
+  const {db,handle}=fixture(t);
+  const statements=[];
+  const exec=db.exec.bind(db);
+  db.exec=sql=>{statements.push(sql);return exec(sql);};
+  const path='/paid/cryptography/progress';
+  const moved=handle(3,'PUT',path,{userId:3,revision:0,progress:{done:[],answers:{},last:'aes'}});
+  assert.equal(moved.revision,1);
+  assert.equal(handle(3,'GET',path).progress.last,'aes');
+  assert.deepEqual(statements,[]);
+  const completed=handle(3,'PUT',path,{...moved,progress:{...moved.progress,done:['aes']}});
+  assert.equal(completed.revision,2);
+  assert.ok(statements.some(sql=>sql.startsWith('BEGIN')));
+  assert.equal(handle(3,'GET','/gamification/summary').xp,35);
+});
+
 test('existing total and saved free course history backfill once, while legacy paid content needs entitlement',t=>{
   const {db,handle,game,options}=fixture(t);
   const legacy={done:['cia','oss-risk','aes'],answers:{'cia-0':1,'oss-risk-0':1,'aes-0':1},unit:'cia'};

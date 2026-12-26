@@ -45,12 +45,13 @@ export type GameState = {
 
 // Each mounted account owns its requests. A slow refresh cannot replace a newer
 // answer result, and requests belonging to a previous account are discarded.
-export function useGame(userId: number, refreshKey?: string | number) {
+export function useGame(userId: number, refreshKey?: string | number, readOnly = false) {
   const [data, setData] = useState<GameState | null>(null)
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const current = useRef<AbortController | null>(null)
   const answering = useRef(false)
+  const previousRefreshKey = useRef(refreshKey)
 
   const request = useCallback(async (answer?: { day: string; questionId: string; answer: number }) => {
     if (answering.current) return false
@@ -63,7 +64,8 @@ export function useGame(userId: number, refreshKey?: string | number) {
     }
     setError('')
     try {
-      const result = await learningApi<GameState>(answer ? '/gamification/answer' : '/gamification', answer ? 'POST' : 'GET', answer ? {...answer, userId} : undefined, controller.signal)
+      const endpoint = answer ? '/gamification/answer' : readOnly ? '/gamification/summary' : '/gamification'
+      const result = await learningApi<GameState>(endpoint, answer ? 'POST' : 'GET', answer ? {...answer, userId} : undefined, controller.signal)
       if (controller.signal.aborted || current.current !== controller) return false
       if (result.userId !== userId || !Number.isFinite(result.xp) || !Array.isArray(result.tasks) || !Array.isArray(result.achievements) || !Array.isArray(result.challenge?.questions)) {
         throw new Error('Не удалось проверить прогресс аккаунта')
@@ -93,7 +95,7 @@ export function useGame(userId: number, refreshKey?: string | number) {
         }
       }
     }
-  }, [userId])
+  }, [userId, readOnly])
 
   useEffect(() => {
     const timer = window.setTimeout(() => { void request() }, 0)
@@ -113,7 +115,9 @@ export function useGame(userId: number, refreshKey?: string | number) {
   }, [request])
 
   useEffect(() => {
-    if (refreshKey === undefined) return
+    const previous = previousRefreshKey.current
+    previousRefreshKey.current = refreshKey
+    if (refreshKey === undefined || refreshKey === previous) return
     const timer = window.setTimeout(() => { void request() }, 200)
     return () => window.clearTimeout(timer)
   }, [refreshKey, request])
