@@ -287,6 +287,7 @@ export const en = {
     no_rating: "No ratings",
     free: "Free",
     enrolled: "Enrolled",
+    access_open: "Access unlocked",
     students: "students",
     lessons: "lessons",
     courses_one: "course",

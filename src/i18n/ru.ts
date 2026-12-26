@@ -287,6 +287,7 @@ export const ru = {
     no_rating: "Нет оценок",
     free: "Бесплатно",
     enrolled: "Записан",
+    access_open: "Доступ открыт",
     students: "студентов",
     lessons: "уроков",
     courses_one: "курс",

@@ -287,6 +287,7 @@ export const kz = {
     no_rating: "Бағалар жоқ",
     free: "Тегін",
     enrolled: "Тіркелді",
+    access_open: "Қолжетімді",
     students: "студент",
     lessons: "сабақ",
     courses_one: "курс",
