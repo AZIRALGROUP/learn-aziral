@@ -288,6 +288,7 @@ export const en = {
     free: "Free",
     enrolled: "Enrolled",
     access_open: "Access unlocked",
+    catalog_loading: "Loading courses…",
     students: "students",
     lessons: "lessons",
     courses_one: "course",

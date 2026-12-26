@@ -11,6 +11,8 @@ import {
   MessageSquare, ThumbsUp
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
+import { useTranslation } from "react-i18next";
+import { usesPersonalAccessLabel } from "../../learning/personalAccessLabel";
 
 type LessonPreview = {
   id: number; title: string; type: string; order_num: number;
@@ -28,7 +30,7 @@ type Course = {
 
 type RelatedCourse = {
   id: number; title: string; price: number; level: string;
-  students_count: number; image: string | null; lessons_count?: number;
+  students_count: number; image: string | null; lessons_count?: number; enrolled?: number;
 };
 
 const LEVEL_META = Object.fromEntries(
@@ -59,6 +61,7 @@ function Stars({ rating, size = "w-4 h-4" }: { rating: number; size?: string }) 
 export function CourseDetailPage() {
   const { id } = useParams();
   const { user } = useAuth();
+  const { t } = useTranslation();
   const location = useLocation();
   const MAIN_SITE = import.meta.env.VITE_MAIN_SITE_URL || 'https://aziral.com';
 
@@ -66,6 +69,7 @@ export function CourseDetailPage() {
   const [related, setRelated]       = useState<RelatedCourse[]>([]);
   const [loading, setLoading]       = useState(true);
   const [error, setError]           = useState("");
+  const [reloadCount, setReloadCount] = useState(0);
   const [enrolling, setEnrolling]   = useState(false);
   const [enrolled, setEnrolled]     = useState(false);
   const [payPending, setPayPending] = useState(false);
@@ -81,28 +85,55 @@ export function CourseDetailPage() {
   usePageTitle(course?.title || "");
 
   useEffect(() => {
+    const controller = new AbortController();
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(6000)]);
+    const get = (url: string) => fetch(url, { credentials: 'include', signal });
+    setLoading(true);
+    setError("");
+    setRelated([]);
+    setRatingData(null);
+
+    const loadExtras = (data: Course) => {
+      const extrasSignal = AbortSignal.any([controller.signal, AbortSignal.timeout(6000)]);
+      const getExtra = async (url: string) => {
+        const response = await fetch(url, { credentials: 'include', signal: extrasSignal });
+        if (!response.ok) return null;
+        const result = await response.json();
+        extrasSignal.throwIfAborted();
+        return result;
+      };
+      void getExtra(`/api/courses?${new URLSearchParams({category: data.category})}`)
+        .then((result: RelatedCourse[] | null) => {
+          if (!controller.signal.aborted && Array.isArray(result)) {
+            setRelated(result.filter(c => c.id !== data.id).slice(0, 4));
+          }
+        }).catch(() => {});
+      void getExtra(`/api/courses/${data.id}/rating`).then(result => {
+        if (!controller.signal.aborted && result) setRatingData(result);
+      }).catch(() => {});
+    };
+
     const load = async () => {
-      setLoading(true); setError("");
       try {
-        const r = await fetch(`/api/courses/${id}`, { credentials: 'include' });
-        if (!r.ok) throw new Error("Курс не найден");
+        const r = await get(`/api/courses/${id}`);
+        if (r.status === 404) throw new Error("Курс не найден");
+        if (!r.ok) throw new Error("Не удалось загрузить курс");
         const data: Course = await r.json();
+        signal.throwIfAborted();
         setCourse(data);
         setEnrolled(!!data.enrolled);
-        const [r2, r3] = await Promise.all([
-          fetch(`/api/courses?category=${data.category}`, { credentials: 'include' }),
-          fetch(`/api/courses/${id}/rating`, { credentials: 'include' }),
-        ]);
-        if (r2.ok) {
-          const all: RelatedCourse[] = await r2.json();
-          setRelated(all.filter(c => c.id !== data.id).slice(0, 4));
+        loadExtras(data);
+      } catch (e) {
+        if (!controller.signal.aborted) {
+          setError(signal.aborted || !(e instanceof Error) ? "Не удалось загрузить курс" : e.message);
         }
-        if (r3.ok) setRatingData(await r3.json());
-      } catch (e: any) { setError(e.message); }
-      finally { setLoading(false); }
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
     };
-    load();
-  }, [id]);
+    void load();
+    return () => controller.abort();
+  }, [id, reloadCount]);
 
   const handleEnroll = async () => {
     if (!user) {
@@ -165,6 +196,11 @@ export function CourseDetailPage() {
     <div className="min-h-screen bg-[#F5F3EE] flex flex-col items-center justify-center pt-24 gap-4">
       <div className="text-4xl">😕</div>
       <p className="text-[#0A0A0A] text-xl">{error || "Курс не найден"}</p>
+      {error && error !== "Курс не найден" && (
+        <button type="button" className="text-[#0047FF] underline text-sm" onClick={() => setReloadCount(count => count + 1)}>
+          {t("courses.retry")}
+        </button>
+      )}
       <Link to="/" className="flex items-center gap-2 text-[#0047FF] hover:text-[#0047FF] text-sm transition-colors">
         <ArrowLeft className="w-4 h-4" /> К списку курсов
       </Link>
@@ -172,6 +208,9 @@ export function CourseDetailPage() {
   );
 
   const lvl = LEVEL_META[course.level] || LEVEL_META.beginner;
+  const showPersonalAccess = usesPersonalAccessLabel(user);
+  const accessOpen = showPersonalAccess && course.price > 0 && enrolled;
+  const accessLabel = t("courses.access_open");
   const rating = ratingData?.avg ?? null;
   const lessons = course.lessons_preview || [];
   const visibleLessons = showAllLessons ? lessons : lessons.slice(0, 6);
@@ -207,7 +246,9 @@ export function CourseDetailPage() {
             {/* Badges */}
             <div className="flex flex-wrap items-center gap-2 mb-4">
               <span className={`px-2.5 py-1 rounded-lg text-xs border font-medium ${lvl.color} ${lvl.bg}`}>{lvl.label}</span>
-              {course.price === 0
+              {accessOpen
+                ? <span className="px-2.5 py-1 rounded-lg text-xs bg-white text-[#0b6244] font-medium">{accessLabel}</span>
+                : course.price === 0
                 ? <span className="px-2.5 py-1 rounded-lg text-xs border border-green-500/30 bg-green-500/10 text-green-400 font-medium">🎁 Бесплатно</span>
                 : <span className="px-2.5 py-1 rounded-lg text-xs border border-white/20 bg-white/10 text-white font-medium">{course.price.toLocaleString()} ₸</span>
               }
@@ -469,7 +510,11 @@ export function CourseDetailPage() {
                 <div className="p-5 space-y-4">
                   {/* Price */}
                   <div>
-                    {course.price === 0 ? (
+                    {accessOpen ? (
+                      <div className="flex items-center gap-2 text-xl font-bold text-green-400">
+                        <CheckCircle2 className="w-5 h-5" aria-hidden="true" /> {accessLabel}
+                      </div>
+                    ) : course.price === 0 ? (
                       <div className="flex items-baseline gap-2">
                         <span className="text-3xl font-bold text-green-400">Бесплатно</span>
                       </div>
@@ -478,9 +523,9 @@ export function CourseDetailPage() {
                         <span className="text-3xl font-bold text-white">{course.price.toLocaleString()} ₸</span>
                       </div>
                     )}
-                    <p className="text-[#9CA3AF] text-xs mt-1">
+                    {!accessOpen && <p className="text-[#9CA3AF] text-xs mt-1">
                       {course.price === 0 ? "Полный доступ сразу после записи" : "Единовременная оплата · Пожизненный доступ"}
-                    </p>
+                    </p>}
                   </div>
 
                   {/* Enroll button */}
@@ -578,6 +623,7 @@ export function CourseDetailPage() {
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {related.map(c => {
                 const rl = LEVEL_META[c.level] || LEVEL_META.beginner;
+                const relatedAccessOpen = showPersonalAccess && c.price > 0 && Boolean(c.enrolled);
                 return (
                   <Link key={c.id} to={`/courses/${c.id}`}
                     className="group flex flex-col gap-3 p-4 bg-[#1a1a2e] border border-white/10 hover:border-[#0047FF]/40 rounded-2xl transition-all duration-300 hover:-translate-y-0.5">
@@ -591,8 +637,8 @@ export function CourseDetailPage() {
                       <p className="text-white text-sm font-medium group-hover:text-blue-300 transition-colors line-clamp-2 leading-snug">{c.title}</p>
                       <div className="flex items-center justify-between mt-2">
                         <span className={`text-xs ${rl.color}`}>{rl.label}</span>
-                        <span className={`text-xs font-semibold ${c.price === 0 ? "text-green-400" : "text-white/80"}`}>
-                          {c.price === 0 ? "Бесплатно" : `${c.price.toLocaleString()} ₸`}
+                        <span className={`text-xs font-semibold ${relatedAccessOpen || c.price === 0 ? "text-green-400" : "text-white/80"}`}>
+                          {relatedAccessOpen ? accessLabel : c.price === 0 ? "Бесплатно" : `${c.price.toLocaleString()} ₸`}
                         </span>
                       </div>
                     </div>

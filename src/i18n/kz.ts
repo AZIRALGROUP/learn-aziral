@@ -288,6 +288,7 @@ export const kz = {
     free: "Тегін",
     enrolled: "Тіркелді",
     access_open: "Қолжетімді",
+    catalog_loading: "Каталог жүктелуде…",
     students: "студент",
     lessons: "сабақ",
     courses_one: "курс",

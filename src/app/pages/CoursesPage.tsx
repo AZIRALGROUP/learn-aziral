@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef, useMemo } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { usePageTitle } from "../hooks/usePageTitle";
 import { LEVEL_CONFIG } from "../lib/constants";
 import { Link } from "react-router-dom";
@@ -11,7 +11,9 @@ import {
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { useTranslation } from "react-i18next";
-import { englishCourseCopy, isPublicCourse, matchingPublicCourses, type Course } from "../../learning/publicCourses";
+import { englishCourseCopy, isPublicCourse, matchingPublicCourses, publicCourses, type Course } from "../../learning/publicCourses";
+import { usesPersonalAccessLabel } from "../../learning/personalAccessLabel";
+import { useCourseCatalog } from "../../learning/useCourseCatalog";
 
 /* ─────────────────────────────────────────────────────────
    Constants
@@ -32,8 +34,6 @@ const LEVEL_COLOR = Object.fromEntries(
 
 // Navbar height in px (fixed, h-18 = 72px)
 const NAVBAR_H = 72;
-// A catalog display preference for this account. Access and pricing stay on the server.
-const PERSONAL_ACCESS_LABEL_ACCOUNT_ID = 16;
 
 /* ─────────────────────────────────────────────────────────
    StarRating
@@ -212,8 +212,8 @@ export function CoursesPage() {
     description: "IT-курсы от команды AZIRAL: веб-разработка, мобильные приложения, DevOps. Практические знания от реальных специалистов из Казахстана.",
     path: "/",
   });
-  const { user } = useAuth();
-  const showPersonalAccess = user?.id === PERSONAL_ACCESS_LABEL_ACCOUNT_ID && user.role === "admin";
+  const { user, loading: checkingAccount } = useAuth();
+  const showPersonalAccess = usesPersonalAccessLabel(user);
   const hasOpenAccess = (course: Course) => showPersonalAccess && course.price > 0 &&
     (isPublicCourse(course.id) || Boolean(course.enrolled));
 
@@ -222,12 +222,14 @@ export function CoursesPage() {
   const [sticky, setSticky] = useState(false);
 
   // Data
-  const [apiCourses, setApiCourses]     = useState<Course[]>([]);
-  const requestId = useRef(0);
-  const [platformStats, setPlatformStats] = useState({ total: 0, free: 0, students: 0 });
-  const [loading, setLoading]           = useState(true);
-  const [fetching, setFetching]         = useState(false); // subtle re-fetch indicator
-  const [error, setError]               = useState("");
+  const { courses: apiCourses, loading: fetching, failed, retry } = useCourseCatalog(user?.id ?? null, checkingAccount);
+  const loading = fetching && apiCourses.length === 0;
+  const error = failed ? t("courses.error_loading") : "";
+  const platformStats = useMemo(() => ({
+    total: publicCourses.length + apiCourses.length,
+    free: apiCourses.filter(course => course.price === 0).length,
+    students: apiCourses.reduce((sum, course) => sum + (course.students_count ?? 0), 0),
+  }), [apiCourses]);
 
   // Filters
   const [category, setCategory]   = useState("all");
@@ -238,9 +240,18 @@ export function CoursesPage() {
   const [sort, setSort]           = useState("new");
 
   /* ── Derived ── */
-  const allCourses = useMemo(()=>[
-    ...matchingPublicCourses({category,level,search,onlyFree}),...apiCourses,
-  ],[apiCourses,category,level,search,onlyFree]);
+  const allCourses = useMemo(() => {
+    const query = search.trim().toLocaleLowerCase();
+    return [
+      ...matchingPublicCourses({category, level, search, onlyFree}),
+      ...apiCourses.filter(course =>
+        (category === "all" || course.category === category) &&
+        (level === "all" || course.level === level) &&
+        (!onlyFree || course.price === 0) &&
+        (course.title.toLocaleLowerCase().includes(query) || (course.description ?? "").toLocaleLowerCase().includes(query))
+      ),
+    ];
+  }, [apiCourses, category, level, search, onlyFree]);
   const courses = useMemo(() => {
     const d = [...allCourses];
     if (sort === "popular")    d.sort((a, b) => (b.students_count ?? 0) - (a.students_count ?? 0));
@@ -291,63 +302,11 @@ export function CoursesPage() {
     return t("courses.courses_many");
   };
 
-  /* ── Platform stats — derived from the first full fetch ── */
-  const updateStats = (data: Course[]) => {
-    setPlatformStats({
-      total:    data.length,
-      free:     data.filter(c => c.price === 0).length,
-      students: data.reduce((s, c) => s + (c.students_count ?? 0), 0),
-    });
-  };
-
   /* ── Debounce search ── */
   useEffect(() => {
     const timer = setTimeout(() => setSearch(searchInput), 350);
     return () => clearTimeout(timer);
   }, [searchInput]);
-
-  /* ── Fetch filtered courses ── */
-  const fetchCourses = useCallback(async (isFirst = false) => {
-    const id=++requestId.current;
-    isFirst ? setLoading(true) : setFetching(true);
-    setError("");
-    try {
-      const p: Record<string, string> = {};
-      if (category !== "all") p.category = category;
-      if (level !== "all")    p.level    = level;
-      if (onlyFree)           p.free     = "1";
-      if (search)             p.search   = search;
-      const r = await fetch(`/api/courses?${new URLSearchParams(p)}`, {
-        credentials: "include",
-      });
-      if (!r.ok) throw new Error();
-      const data: Course[] = await r.json();
-      if (id!==requestId.current) return;
-      setApiCourses(data);
-      if (category==="all" && level==="all" && !onlyFree && !search) {
-        updateStats([...matchingPublicCourses({category,level,search}),...data]);
-      }
-    } catch {
-      if (id!==requestId.current) return;
-      setApiCourses([]);
-      setError(t("courses.error_loading"));
-    } finally {
-      if (id===requestId.current) {
-        setLoading(false);
-        setFetching(false);
-      }
-    }
-  }, [category, level, onlyFree, search, t]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // First load
-  useEffect(() => { fetchCourses(true); }, []); // eslint-disable-line
-
-  // Filter changes — subtle re-fetch
-  const isFirstRender = useRef(true);
-  useEffect(() => {
-    if (isFirstRender.current) { isFirstRender.current = false; return; }
-    fetchCourses(false);
-  }, [fetchCourses]);
 
   /* ── ⌘K / Ctrl+K ── */
   useEffect(() => {
@@ -800,7 +759,7 @@ export function CoursesPage() {
         </div>
 
         {/* Active tags + count row */}
-        {(activeTags.length > 0 || (!loading && courses.length > 0)) && (
+        {(activeTags.length > 0 || courses.length > 0) && (
           <div className="flex items-center gap-2 flex-wrap mb-5">
             <AnimatePresence>
               {activeTags.map(tag => (
@@ -809,8 +768,8 @@ export function CoursesPage() {
             </AnimatePresence>
             <div className="ml-auto flex items-center gap-3">
               {fetching && (
-                <span className="flex items-center gap-1.5 text-xs text-[#0047FF]">
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" /> {t("courses.searching")}
+                <span role="status" className="flex items-center gap-1.5 text-xs text-[#0047FF]">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" /> {t("courses.catalog_loading")}
                 </span>
               )}
               {!loading && !fetching && courses.length > 0 && (
@@ -830,10 +789,10 @@ export function CoursesPage() {
         {!loading && error && courses.length>0 && (
           <div role="alert" className="mb-4 flex flex-wrap items-center gap-3 text-sm text-[#6B6B6B]">
             <span>{error}</span>
-            <button onClick={()=>fetchCourses(false)} className="text-[#0047FF] underline">{t("courses.retry")}</button>
+            <button onClick={retry} className="text-[#0047FF] underline">{t("courses.retry")}</button>
           </div>
         )}
-        {loading ? (
+        {fetching && courses.length === 0 ? (
           <div className="grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
             {[...Array(8)].map((_, i) => <SkeletonCard key={i} />)}
           </div>
@@ -841,7 +800,7 @@ export function CoursesPage() {
           <div className="text-center py-24">
             <div className="text-5xl mb-4">⚠️</div>
             <p className="text-red-400 mb-4">{error}</p>
-            <button onClick={() => fetchCourses(false)}
+            <button onClick={retry}
               className="px-5 py-2.5 bg-[#F5F3EE] border border-[#E8E5DF] hover:border-[#E8E5DF] text-[#6B6B6B] hover:text-[#0A0A0A] rounded-xl text-sm transition-all">
               {t("courses.retry")}
             </button>
@@ -862,7 +821,7 @@ export function CoursesPage() {
           </motion.div>
         ) : (
           /* popLayout: cards stay mounted (no image flicker), animate in/out individually */
-          <div className={`grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 transition-opacity duration-200 ${fetching ? "opacity-60" : "opacity-100"}`}>
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
             <AnimatePresence mode="popLayout">
               {courses.map((course, i) => (
                 <CourseCard key={course.id} course={course} index={i} accessOpen={hasOpenAccess(course)} />

@@ -3,8 +3,10 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, BookOpen, Check, CircleCheck, ChevronDown, ChevronRight, ListChecks, Lock, RotateCw, X } from 'lucide-react'
 import { useAuth } from '../../app/contexts/AuthContext'
+import { useTranslation } from 'react-i18next'
 import { usePageTitle } from '../../app/hooks/usePageTitle'
 import { isPublicCourse } from '../publicCourses'
+import { usesPersonalAccessLabel } from '../personalAccessLabel'
 import { ApiError, courseName, money, normalizePhone, paidApi, premiumPath, statusLabel, type Access, type CourseId, type Lesson, type Week } from './api'
 import { PremiumProgress, type Question } from './progress'
 import { englishPremiumPreviews, premiumPreviews } from './preview'
@@ -128,8 +130,9 @@ function CourseBenefits({ course }: { course: CourseId }) {
   </div>
 }
 
-function Panel({ course, userId }: { course: CourseId, userId?: number }) {
+function Panel({ course, userId, personalAccess }: { course: CourseId, userId?: number, personalAccess: boolean }) {
   const { english, tr } = useLearningLanguage()
+  const { t } = useTranslation()
   const { data } = useAccess(course, userId)
   return <section className="premium-panel">
     <div className="premium-offer">
@@ -137,7 +140,11 @@ function Panel({ course, userId }: { course: CourseId, userId?: number }) {
         <span className="cr-label">{tr('Продолжение курса', 'Continue learning')}</span>
         <h2>{tr('Недели 3-10', 'Weeks 3-10')}</h2>
         <p>{(english ? englishOutcomes : outcomes)[course].goal}</p>
-        {data?.access ? <span className="cr-done"><Check size={16}/> {tr('Полный доступ открыт', 'Full access unlocked')}</span> : <span className="premium-price">{money(data?.price ?? 1990)} <small>{tr('за весь курс, один платёж', 'one payment for the full course')}</small></span>}
+        {data?.access
+          ? <span className="cr-done"><Check size={16}/> {personalAccess ? t('courses.access_open') : tr('Полный доступ открыт', 'Full access unlocked')}</span>
+          : personalAccess && !data
+            ? <p role="status">{tr('Проверяем доступ к курсу…', 'Checking course access…')}</p>
+            : <span className="premium-price">{money(data?.price ?? 1990)} <small>{tr('за весь курс, один платёж', 'one payment for the full course')}</small></span>}
       </div>
       <Link className="cr-btn" to={premiumPath(course)}>
         {data?.access ? tr('Продолжить недели 3-10', 'Continue for weeks 3-10') : data?.order && data.order.status !== 'cancelled' ? tr('Проверить заявку', 'Check your request') : data?.salesEnabled ? tr('Открыть полный курс', 'Unlock the full course') : tr('Посмотреть полный курс', 'Explore the full course')} <ArrowRight size={17}/>
@@ -150,7 +157,7 @@ function Panel({ course, userId }: { course: CourseId, userId?: number }) {
 
 export function PremiumPanel({ course }: { course: CourseId }) {
   const { user } = useAuth()
-  return <Panel key={course + ':' + (user?.id ?? 'guest')} course={course} userId={user?.id}/>
+  return <Panel key={course + ':' + (user?.id ?? 'guest')} course={course} userId={user?.id} personalAccess={usesPersonalAccessLabel(user)}/>
 }
 
 function Checkout({ course, access, userId }: { course: CourseId, access: ReturnType<typeof useAccess>, userId?: number }) {
@@ -471,7 +478,7 @@ function PaidContent({ course, userId, unit, onForbidden }: { course: CourseId, 
 
 function CurrentPremium({ course, unit, userId }: { course: CourseId, unit?: string, userId?: number }) {
   const { english, tr } = useLearningLanguage()
-  const { sessionUnavailable, refetch } = useAuth()
+  const { user, sessionUnavailable, refetch } = useAuth()
   const access = useAccess(course, userId)
   const { data } = access
   return <main className="cr" lang={english ? 'en' : 'ru'}>
@@ -486,7 +493,11 @@ function CurrentPremium({ course, unit, userId }: { course: CourseId, unit?: str
         {' '}<button className="cr-plain" type="button" onClick={() => void refetch()}>{tr('Повторить проверку', 'Check again')}</button>
       </p> : data?.access && userId
         ? <PaidContent course={course} userId={userId} unit={unit} onForbidden={access.refresh}/>
-        : <Checkout course={course} access={access} userId={userId}/>}
+        : usesPersonalAccessLabel(user) && !data
+          ? access.error
+            ? <p role="alert">{access.error} <button className="cr-plain" type="button" onClick={access.refresh}>{tr('Повторить', 'Retry')}</button></p>
+            : <p role="status">{tr('Проверяем доступ к курсу…', 'Checking course access…')}</p>
+          : <Checkout course={course} access={access} userId={userId}/>}
     </div>
   </main>
 }

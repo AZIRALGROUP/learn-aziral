@@ -288,6 +288,7 @@ export const ru = {
     free: "Бесплатно",
     enrolled: "Записан",
     access_open: "Доступ открыт",
+    catalog_loading: "Загружаем каталог…",
     students: "студентов",
     lessons: "уроков",
     courses_one: "курс",
